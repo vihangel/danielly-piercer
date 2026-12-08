@@ -1,6 +1,7 @@
 // Joias geradas a partir dos pontos de piercing (data/pontos.json).
 // A escultura não tem joias no arquivo; cada ponto vira um grupo de malhas aqui.
 import * as THREE from 'three';
+import { usablePositions } from '../validation.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const UP = V(0, 1, 0);
@@ -23,7 +24,7 @@ function buildJewel(point, materials) {
   const group = new THREE.Group();
   const material = materials[point.metal] || materials.ouro;
   const size = point.size || 1;
-  const spots = point.positions.map((a) => ({ p: V(a[0], a[1], a[2]), n: V(a[3], a[4], a[5]).normalize() }));
+  const spots = usablePositions(point).map((a) => ({ p: V(a[0], a[1], a[2]), n: V(a[3], a[4], a[5]).normalize() }));
   let anchor = null;
 
   const add = (geometry, position, quaternion, mat = material) => {
@@ -50,23 +51,27 @@ function buildJewel(point, materials) {
 
   if (!spots.length) return { group, anchor };
 
-  if (point.jewel === 'barra' && spots.length >= 2) {
-    const a = spots[0].p.clone().addScaledVector(spots[0].n, 0.0009);
-    const b = spots[1].p.clone().addScaledVector(spots[1].n, 0.0009);
-    const bar = add(
-      new THREE.CylinderGeometry(0.0008 * size, 0.0008 * size, a.distanceTo(b), 10),
-      a.clone().add(b).multiplyScalar(0.5),
-      new THREE.Quaternion().setFromUnitVectors(UP, b.clone().sub(a).normalize()),
-    );
-    ball(0.002 * size, a, spots[0].n, 0);
-    ball(0.002 * size, b, spots[1].n, 0);
-    anchor = new THREE.Object3D();
-    anchor.position.copy(bar.position);
-    anchor.userData.normal = spots[0].n.clone().add(spots[1].n).normalize();
-    group.add(anchor);
+  if (point.jewel === 'barra') {
+    // cada par de posições é uma barra, com uma bolinha em cada ponta
+    for (let i = 0; i + 1 < spots.length; i += 2) {
+      const a = spots[i].p.clone().addScaledVector(spots[i].n, 0.0009);
+      const b = spots[i + 1].p.clone().addScaledVector(spots[i + 1].n, 0.0009);
+      const bar = add(
+        new THREE.CylinderGeometry(0.0008 * size, 0.0008 * size, a.distanceTo(b), 10),
+        a.clone().add(b).multiplyScalar(0.5),
+        new THREE.Quaternion().setFromUnitVectors(UP, b.clone().sub(a).normalize()),
+      );
+      ball(0.002 * size, a, spots[i].n, 0);
+      ball(0.002 * size, b, spots[i + 1].n, 0);
+      if (i === 0) {
+        anchor = new THREE.Object3D();
+        anchor.position.copy(bar.position);
+        anchor.userData.normal = spots[0].n.clone().add(spots[1].n).normalize();
+        group.add(anchor);
+      }
+    }
     return { group, anchor };
   }
-
   if (point.jewel === 'umbigo') {
     const top = spots[0];
     anchor = ring(0.008 * size, 0.0012 * size, top.p, top.n);

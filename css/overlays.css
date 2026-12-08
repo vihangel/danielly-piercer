@@ -19,7 +19,9 @@
 .detail__media{position:relative;display:flex;flex-direction:column;align-items:center;padding:clamp(16px,3vw,40px);background:var(--mist);overflow-y:auto;overscroll-behavior:contain}
 .detail__media .embed{width:min(420px,100%);flex:none;aspect-ratio:4/6;margin-top:auto;border-radius:14px;overflow:hidden;background:transparent}
 .detail__media .detail__link{margin-bottom:auto}
-.detail__media.is-empty .embed{display:none}
+.detail__media.is-empty .embed,.detail__media.no-embed .embed{display:none}
+.detail__photo{width:min(420px,100%);max-height:70vh;flex:none;margin-top:auto;border-radius:14px;object-fit:cover}
+.detail__photo:not([hidden])+.embed{margin-top:12px}
 .detail__empty{display:none;margin-block:auto!important;max-width:30ch;text-align:center;font:400 22px/1.3 var(--font-display);font-variation-settings:"SOFT" 100;margin:0}
 .detail__media.is-empty .detail__empty{display:block}
 .detail__link{margin-top:12px;font-weight:600;font-size:14px;color:var(--color-text)}
@@ -38,7 +40,7 @@
   .detail__actions{margin-top:8px}
   .detail__close{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);right:max(14px,env(safe-area-inset-right,0px));z-index:2;background:var(--color-surface)}
   .detail__media{order:2;flex:none;overflow:visible;padding:20px var(--gutter-r) calc(env(safe-area-inset-bottom,0px) + 32px) var(--gutter-l)}
-  .detail__media .embed{margin-top:0}
+  .detail__media .embed,.detail__photo{margin-top:0}
   .detail__media .detail__link{margin-bottom:0}
   .detail__media.is-empty{padding-block:28px}
   /* no celular o close abre com fade, mais leve que o recorte circular */

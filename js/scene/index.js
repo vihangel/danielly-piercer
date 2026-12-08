@@ -301,7 +301,11 @@ export async function startScene({ canvas, hotspotLayer, loader, lowPower, onPoi
     camera.position.copy(cameraPos);
     camera.lookAt(cameraTarget);
     renderer.render(scene, camera);
-    if (loaded && !canvas.classList.contains('is-ready')) canvas.classList.add('is-ready');
+    if (loaded && !canvas.classList.contains('is-ready')) {
+      canvas.classList.add('is-ready');
+      performance.mark('scene-interactive');
+      dispatchEvent(new Event('scene:ready'));
+    }
 
     const settled = editing || cameraPos.distanceTo(goalPos) < 0.12;
     hotspots.update(camera, width, height, { region: editing ? '*' : region, settled });

@@ -13,6 +13,7 @@ import { whenIdle } from '../util.js';
 const MAX_ACTIVE = 2; // posts carregando ao mesmo tempo
 const LOAD_TIMEOUT = 10000; // se o Instagram não responder, libera a vaga depois disso
 
+let enabled = true;
 const waiting = new Set(); // quadros registrados que ainda não têm iframe
 const urgent = []; // quadros que chegaram perto da tela, em ordem de chegada
 let active = 0;
@@ -124,6 +125,7 @@ addEventListener('message', (event) => {
 
 /** Põe o quadro na fila: carrega quando chegar perto da tela ou em segundo plano. */
 export function lazyEmbed(el) {
+  if (!enabled) return;
   if (!observer) { mount(el); return; }
   if (isMounted(el)) return;
   waiting.add(el);
@@ -136,6 +138,7 @@ export function lazyEmbed(el) {
  * ou conexão 2G: aí cada post só carrega quando chega perto da tela.
  */
 export function startBackgroundEmbeds() {
+  if (!enabled) return;
   const connection = navigator.connection;
   if (connection?.saveData || /2g/.test(connection?.effectiveType || '')) return;
   background = true;
@@ -144,6 +147,7 @@ export function startBackgroundEmbeds() {
 
 /** Troca o post de um quadro. immediate = carrega já, fora da fila (usado no close). */
 export function setEmbed(el, src, title, { immediate = false } = {}) {
+  if (!enabled) return;
   el.dataset.embed = src;
   if (title) el.dataset.title = title;
   if (immediate) mount(el);
@@ -161,6 +165,8 @@ export function clearEmbed(el) {
 }
 
 /** Ativa todos os quadros que já vêm prontos no HTML. */
-export function initEmbeds(root = document) {
-  root.querySelectorAll('.embed[data-embed]').forEach(lazyEmbed);
+export function initEmbeds({ enabled: shouldLoad = true } = {}) {
+  enabled = shouldLoad;
+  if (!enabled) return;
+  document.querySelectorAll('.embed[data-embed]').forEach(lazyEmbed);
 }

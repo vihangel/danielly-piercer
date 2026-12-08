@@ -1,0 +1,9 @@
+{
+  "name": "danielly-piercer",
+  "private": true,
+  "type": "module",
+  "description": "Site estático. O package.json existe só para rodar os testes (npm test); nada aqui é dependência do site.",
+  "scripts": {
+    "test": "node --test"
+  }
+}

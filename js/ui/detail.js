@@ -1,7 +1,7 @@
 // Close de cada piercing. No computador abre num círculo a partir de onde a pessoa
 // tocou; no celular abre com fade (ver css/overlays.css).
 import { REGIONS, REGION_POST, MAP_POST, INSTAGRAM } from '../config.js';
-import { getPoint } from '../store.js';
+import { getPoint, imageSrc } from '../store.js';
 import { byId, igUrl, igEmbedUrl, whatsappUrl, prefersReducedMotion } from '../util.js';
 import { setEmbed, clearEmbed } from './embeds.js';
 
@@ -9,6 +9,7 @@ export function createDetail({ onShowWorks }) {
   const root = byId('detail');
   const media = byId('detail-media');
   const embed = byId('detail-embed');
+  const photo = byId('detail-photo');
   const link = byId('detail-link');
   let current = null;
   let lastFocus = null;
@@ -22,7 +23,15 @@ export function createDetail({ onShowWorks }) {
     byId('detail-book').href = whatsappUrl(`Oi, Dani! Vim pelo site e quero agendar um piercing: ${point.name}.`);
 
     const code = point.post || REGION_POST[point.region];
-    media.classList.toggle('is-empty', !code);
+    media.classList.toggle('is-empty', !code && !point.image);
+    media.classList.toggle('no-embed', !code);
+    photo.hidden = !point.image;
+    if (point.image) {
+      photo.src = imageSrc(point.image);
+      photo.alt = `Piercing ${point.name}, trabalho da Dani`;
+    } else {
+      photo.removeAttribute('src');
+    }
     if (code) {
       setEmbed(embed, igEmbedUrl(code), `${point.name}: trabalho da Dani no Instagram`, { immediate: true });
       link.href = igUrl(code);

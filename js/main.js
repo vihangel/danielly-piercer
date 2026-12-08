@@ -19,7 +19,10 @@ import { createDetail } from './ui/detail.js';
 document.querySelectorAll('[data-wa]').forEach((link) => { link.href = whatsappUrl(link.dataset.wa); });
 
 initScroll();
-initEmbeds();
+const query = new URLSearchParams(location.search);
+const measure = query.has('perf');
+const loadInstagram = !measure || query.get('instagram') !== 'off';
+initEmbeds({ enabled: loadInstagram });
 initPointHover();
 
 const loadJson = (url, fallback) => fetchJson(url).catch((error) => { console.warn(error); return fallback; });
@@ -60,6 +63,29 @@ document.addEventListener('click', (event) => {
   handlePoint(button.dataset.point, centerOf(button));
 });
 
+// ---------- medição (abra o site com ?perf para ver os tempos no console) ----------
+// Marcas de User Timing também aparecem na aba Desempenho do Chrome e no Safari remoto.
+performance.mark('data-ready');
+if (measure) {
+  const report = () => {
+    const nav = performance.getEntriesByType('navigation')[0];
+    const at = (name) => Math.round(performance.getEntriesByName(name)[0]?.startTime ?? NaN);
+    const bytes = performance.getEntriesByType('resource').reduce((sum, r) => sum + (r.transferSize || 0), 0);
+    console.table({
+      'HTML pronto (DOMContentLoaded, ms)': Math.round(nav?.domContentLoadedEventEnd ?? NaN),
+      'Dados carregados (ms)': at('data-ready'),
+      'Escultura interativa (ms)': at('scene-interactive'),
+      'Transferência visível ao navegador até a amostra (KiB)': Math.round(bytes / 1024),
+      'Instagram': loadInstagram ? 'ativado' : 'desativado',
+      'Modelo': isLowPower() ? 'leve' : 'completo',
+    });
+  };
+  // Usa a mesma janela nas duas medições. Em conexões lentas, reporta de novo ao renderizar.
+  const sampleAt = 8000;
+  setTimeout(report, Math.max(0, sampleAt - performance.now()));
+  addEventListener('scene:ready', () => { if (performance.now() >= sampleAt) report(); }, { once: true });
+}
+
 // ---------- escultura 3D, depois que a página já está visível ----------
 const canvas = byId('scene');
 const loader = byId('scene-loader');
@@ -93,10 +119,11 @@ let editor = null;
 async function syncEditor() {
   if (location.hash !== '#editar') { editor?.close(); return; }
   const sceneApi = await scene;
-  if (!sceneApi) return;
+  if (!sceneApi || location.hash !== '#editar') return;
   if (!editor) {
     const { createEditor } = await import('./editor/editor.js');
-    editor = createEditor({ scene: sceneApi, setPointHandler: (fn) => { handlePoint = fn || openDetail; } });
+    if (location.hash !== '#editar') return;
+    editor ??= createEditor({ scene: sceneApi, setPointHandler: (fn) => { handlePoint = fn || openDetail; } });
   }
   editor.open();
 }

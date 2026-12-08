@@ -17,9 +17,10 @@ js/
   config.js             contatos, rótulos e caminhos
   util.js               funções pequenas compartilhadas
   store.js              estado dos pontos de piercing
+  validation.js         regras de posições de cada joia (usadas pelo editor, pela escultura e pelos testes)
   ui/                   componentes da página (rolagem, listas, trabalhos, comentários, close, posts)
   scene/                escultura 3D (cena, barro, joias, pontos clicáveis, câmera)
-  editor/editor.js      editor de pontos (só carrega em #editar)
+  editor/               lógica e interface do editor (só carrega em #editar)
 data/
   pontos.json           piercings: nome, região, descrição, joia, metal, post e posições na escultura
   trabalhos.json        posts do Instagram da grade de trabalhos, com região e tipos
@@ -47,8 +48,6 @@ A escultura só é redesenhada quando algo muda (câmera, giro, joias). Parada, 
 - **Trabalhos e comentários:** `data/trabalhos.json` e `data/depoimentos.json`.
 - **Pontos de piercing:** abra o site com `#editar` no fim do endereço, ajuste e clique em **Baixar pontos.json**. Substitua `data/pontos.json` pelo arquivo baixado.
 
-Depois de mudar CSS ou JS, aumente o `?v=` dos links no `index.html` para ninguém ficar com a versão antiga em cache.
-
 ## Rodar localmente
 
 ```bash
@@ -56,3 +55,24 @@ python3 -m http.server 8000
 ```
 
 Depois abra `http://localhost:8000`. Abrir o `index.html` direto do disco não funciona, porque a página busca os arquivos de `data/`.
+
+## Testes e medição
+- `npm test` roda as regras de posições (`tests/`) e confere o `data/pontos.json`. Precisa só do Node 20 ou mais novo, sem instalar nada.
+- Compare `?perf` e `?perf&instagram=off` com cache vazio. O console mostra os tempos e a transferência visível ao navegador aos 8 s. Se a escultura ficar pronta depois, o console também registra o tempo final. Alguns recursos externos omitem dados de transferência.
+- O editor (`#editar`) só baixa ou copia o JSON se todos os pontos seguirem as regras: barra e angel fangs precisam de posições em pares, umbigo aceita até 2 e as demais joias de 1 a 6. Ponto sem posição continua permitido.
+
+## Publicação (GitHub Actions)
+`.github/workflows/pages.yml` roda `npm test` em cada push e pull request. No `main`, se os testes passam, publica no GitHub Pages só os arquivos do site (sem `tests/` nem `package.json`) e publica o CSS e o JavaScript em uma pasta identificada pelo commit. Isso versiona também os módulos importados e o CSS do editor. Configuração única: em Settings > Pages, Source = "GitHub Actions".
+
+## Editor com publicação no GitHub (`#editar`)
+Abra `https://vihangel.github.io/danielly-piercer/#editar`, escolha o ponto, clique na escultura para posicionar, envie a foto e clique duas vezes em "Publicar no site". O editor faz um commit no `main` com `data/pontos.json` e as fotos novas (reduzidas no navegador para 1200 px, em `assets/img/pontos/`), e o workflow publica o site em 1 a 2 minutos. Fotos trocadas ou removidas são apagadas do repositório no mesmo commit.
+
+**Token (uma vez, por quem vai publicar):** GitHub > Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token.
+- Resource owner: a conta dona do repositório. Repository access: *Only select repositories* > `danielly-piercer`.
+- Permissions > Repository permissions > **Contents: Read and write** (nenhuma outra).
+- Expiration: 90 dias. Quando expirar, gere outro; o editor avisa.
+- No editor, clique em "Publicar no site", cole o token e "Salvar token". Ele fica só no navegador (localStorage); "Esquecer token" apaga. Nunca coloque o token em arquivo do repositório nem em mensagem de commit.
+
+Sem token, quem abre `#editar` só edita no próprio navegador e não consegue publicar.
+
+**Encerrar a fase de cadastro:** apague `js/editor/`, `css/editor.css`, o bloco "editor" de `js/main.js` e o link `.edit-link`, e revogue o token no GitHub. Os dados e as fotos continuam no repositório.

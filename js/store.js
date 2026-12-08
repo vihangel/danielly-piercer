@@ -1,10 +1,11 @@
 // Estado dos pontos de piercing. Quem precisa reagir a mudanças assina onPointsChange.
 //
 // Formato interno de um ponto:
-// { id, name, region, description, jewel, metal, size, post, positions: [[x, y, z, nx, ny, nz], ...] }
+// { id, name, region, description, jewel, metal, size, post, image, positions: [[x, y, z, nx, ny, nz], ...] }
 // As posições estão em coordenadas do modelo 3D (a escultura tem 1 unidade de altura).
 import { REGIONS, JEWELS, METALS } from './config.js';
 import { clamp, igCode } from './util.js';
+import { isValidPosition, isValidImagePath, MAX_POSITIONS } from './validation.js';
 
 const events = new EventTarget();
 let points = [];
@@ -24,9 +25,9 @@ export function fromJson(list) {
     if (!id || seen.has(id)) continue;
     seen.add(id);
     const positions = (Array.isArray(raw.posicoes) ? raw.posicoes : [])
-      .slice(0, 6)
-      .map((q) => q && [q.x, q.y, q.z, q.nx, q.ny, q.nz].map(Number))
-      .filter((a) => a && a.every(Number.isFinite));
+      .slice(0, MAX_POSITIONS)
+      .map((q) => q && [q.x, q.y, q.z, q.nx, q.ny, q.nz].map((n) => (n === null || n === '' ? NaN : Number(n))))
+      .filter(isValidPosition);
     out.push({
       id,
       name: String(raw.nome || id).slice(0, 40),
@@ -36,6 +37,7 @@ export function fromJson(list) {
       metal: METALS[raw.metal] ? raw.metal : 'ouro',
       size: clamp(Number(raw.tamanho) || 1, 0.5, 2),
       post: igCode(raw.post),
+      image: isValidImagePath(raw.imagem) ? raw.imagem : '',
       positions,
     });
   }
@@ -53,12 +55,20 @@ export function toJson(list) {
     metal: p.metal,
     tamanho: p.size,
     post: p.post,
+    ...(p.image ? { imagem: p.image } : {}),
     posicoes: p.positions.map((a) => ({
       x: round(a[0]), y: round(a[1]), z: round(a[2]),
       nx: round(a[3]), ny: round(a[4]), nz: round(a[5]),
     })),
   }));
 }
+
+// Fotos escolhidas no editor que ainda não estão no repositório: caminho → data URL.
+const pendingImages = new Map();
+export const setPendingImage = (path, dataUrl) => pendingImages.set(path, dataUrl);
+export const getPendingImages = () => pendingImages;
+/** Endereço para exibir uma foto: a prévia local se ainda não foi publicada. */
+export const imageSrc = (path) => pendingImages.get(path) || path;
 
 export const clonePoints = (list) => list.map((p) => ({ ...p, positions: p.positions.map((a) => a.slice()) }));
 
