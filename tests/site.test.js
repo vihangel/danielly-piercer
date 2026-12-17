@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { prerender, versionAssets } from '../scripts/montar.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
@@ -23,4 +24,45 @@ test('modelos e caminhos de config.js existem', async () => {
   for (const path of [...Object.values(MODELS), ...Object.values(DATA)]) {
     assert.ok(existsSync(new URL(path, root)), `${path} não existe`);
   }
+});
+
+const SITE = 'https://daniperfuraaqui.com.br/';
+const pages = ['index.html', ...readdirSync(new URL('duvidas/', root), { recursive: true })
+  .filter((f) => f.endsWith('.html')).map((f) => `duvidas/${f}`)];
+
+test('cada página tem título, descrição, um h1, canonical próprio e está no sitemap', () => {
+  const sitemap = read('sitemap.xml');
+  const titles = new Set();
+  for (const page of pages) {
+    const html = read(page);
+    const url = SITE + page.replace(/index\.html$/, '');
+    assert.equal((html.match(/<h1[ >]/g) || []).length, 1, `${page}: h1`);
+    assert.ok(html.includes(`<link rel="canonical" href="${url}">`), `${page}: canonical`);
+    assert.ok(sitemap.includes(`<loc>${url}</loc>`), `${page}: sitemap`);
+    const description = html.match(/<meta name="description" content="([^"]+)"/)[1];
+    assert.ok(description.length >= 70 && description.length <= 160, `${page}: descrição com ${description.length} caracteres`);
+    titles.add(html.match(/<title>([^<]+)<\/title>/)[1]);
+    for (const [, ld] of html.matchAll(/<script type="application\/ld\+json">(.+?)<\/script>/g)) assert.doesNotThrow(() => JSON.parse(ld), page);
+  }
+  assert.equal(titles.size, pages.length, 'títulos repetidos');
+});
+
+test('links internos e âncoras das páginas existem', () => {
+  for (const page of pages) {
+    for (const [, href] of read(page).matchAll(/(?:href|src)="([^"]+)"/g)) {
+      if (/^(https?:|#editar)/.test(href)) continue;
+      const target = new URL(href.replace(/\?[^#]*/, ''), new URL(page, 'file:///'));
+      const path = target.pathname.slice(1).replace(/(^|\/)$/, '$1index.html');
+      assert.ok(existsSync(new URL(path, root)), `${page}: ${href}`);
+      if (target.hash && path.endsWith('.html')) assert.ok(read(path).includes(`id="${target.hash.slice(1)}"`), `${page}: ${href}`);
+    }
+  }
+});
+
+test('a montagem escreve os piercings no HTML e versiona CSS e JS', () => {
+  const html = versionAssets(prerender(read('index.html'), JSON.parse(read('data/pontos.json')), JSON.parse(read('data/trabalhos.json'))), 'rev-x');
+  assert.ok(html.includes('data-point="helix"'));
+  assert.ok(html.includes('href="https://www.instagram.com/p/DOuScdvER7j/">Septo</a>'));
+  assert.ok(html.includes('src="rev-x/js/main.js"'));
+  assert.ok(versionAssets(read('duvidas/index.html'), 'rev-x').includes('href="../rev-x/css/duvidas.css"'));
 });

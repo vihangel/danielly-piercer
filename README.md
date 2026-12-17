@@ -1,15 +1,17 @@
 # Danielly Piercer
 
-Site da Danielly Paixão, body piercing em Cuiabá-MT. Publicado em https://vihangel.github.io/danielly-piercer/
+Site da Danielly Paixão, body piercing em Cuiabá-MT. Publicado em https://daniperfuraaqui.com.br/
 
 ## Estrutura
 
 ```
 index.html              estrutura da página (HTML semântico, sem CSS nem JS embutidos)
+duvidas/                índice de dúvidas e um texto por pasta (HTML simples, sem JavaScript)
 css/
   tokens.css            tema: cores, fontes, medidas, camadas. Mude a identidade visual aqui.
   base.css              reset, tipografia, botões, chips e quadro de post do Instagram
   sections.css          cada seção da página, na ordem; ajustes de tela no fim
+  duvidas.css           perguntas da página inicial e páginas de duvidas/
   overlays.css          pontos na escultura e o close de cada piercing
   editor.css            editor de pontos (só carrega em #editar)
 js/
@@ -25,6 +27,8 @@ data/
   pontos.json           piercings: nome, região, descrição, joia, metal, post e posições na escultura
   trabalhos.json        posts do Instagram da grade de trabalhos, com região e tipos
   depoimentos.json      comentários do Instagram
+scripts/
+  montar.mjs            monta a pasta _site que vai para o ar
 assets/
   logo.svg              logo vetorizada (sprite usado com <use href="assets/logo.svg#logo">)
   models/               escultura completa (computador) e leve (celular), comprimidas com Draco
@@ -44,6 +48,7 @@ A escultura só é redesenhada quando algo muda (câmera, giro, joias). Parada, 
 ## Editar conteúdo
 
 - **Textos e seções:** `index.html`.
+- **Dúvidas:** `duvidas/`. Para um texto novo, copie uma pasta, troque título, descrição, canonical e JSON-LD, ponha o link em `duvidas/index.html` e o endereço em `sitemap.xml`. `npm test` acusa o que faltar.
 - **Cores e fontes:** `css/tokens.css`.
 - **Trabalhos e comentários:** `data/trabalhos.json` e `data/depoimentos.json`.
 - **Pontos de piercing:** abra o site com `#editar` no fim do endereço, ajuste e clique em **Baixar pontos.json**. Substitua `data/pontos.json` pelo arquivo baixado.
@@ -64,8 +69,13 @@ Depois abra `http://localhost:8000`. Abrir o `index.html` direto do disco não f
 ## Publicação (GitHub Actions)
 `.github/workflows/pages.yml` roda `npm test` em cada push e pull request. No `main`, se os testes passam, publica no GitHub Pages só os arquivos do site (sem `tests/` nem `package.json`) e publica o CSS e o JavaScript em uma pasta identificada pelo commit. Isso versiona também os módulos importados e o CSS do editor. Configuração única: em Settings > Pages, Source = "GitHub Actions".
 
+A montagem (`scripts/montar.mjs`) também escreve no HTML os nomes dos piercings e dos trabalhos, para buscadores que não rodam JavaScript.
+
+## Domínio
+`daniperfuraaqui.com.br` fica no Registro.br (modo avançado, DNS do próprio Registro.br). Registros: quatro `A` no domínio para 185.199.108.153, 185.199.109.153, 185.199.110.153 e 185.199.111.153, e um `CNAME` de `www` para `vihangel.github.io`. No GitHub, o domínio está em Settings > Pages > Custom domain.
+
 ## Editor com publicação no GitHub (`#editar`)
-Abra `https://vihangel.github.io/danielly-piercer/#editar`, escolha o ponto, clique na escultura para posicionar, envie a foto e clique duas vezes em "Publicar no site". O editor faz um commit no `main` com `data/pontos.json` e as fotos novas (reduzidas no navegador para 1200 px, em `assets/img/pontos/`), e o workflow publica o site em 1 a 2 minutos. Fotos trocadas ou removidas são apagadas do repositório no mesmo commit.
+Abra `https://daniperfuraaqui.com.br/#editar`, escolha o ponto, clique na escultura para posicionar, envie a foto e clique duas vezes em "Publicar no site". O editor faz um commit no `main` com `data/pontos.json` e as fotos novas (reduzidas no navegador para 1200 px, em `assets/img/pontos/`), e o workflow publica o site em 1 a 2 minutos. Fotos trocadas ou removidas são apagadas do repositório no mesmo commit.
 
 **Token (uma vez, por quem vai publicar):** GitHub > Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token.
 - Resource owner: a conta dona do repositório. Repository access: *Only select repositories* > `danielly-piercer`.

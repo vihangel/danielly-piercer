@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://vihangel.github.io/danielly-piercer/sitemap.xml
+Sitemap: https://daniperfuraaqui.com.br/sitemap.xml

@@ -34,13 +34,11 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Montar o site (só o que é publicado) e versionar o cache
-        run: |
-          revision="rev-${GITHUB_SHA}"
-          mkdir -p "_site/$revision"
-          cp -r manifest.webmanifest robots.txt sitemap.xml .nojekyll assets data _site/
-          cp -r css js "_site/$revision/"
-          sed -E "s#(href|src)=\"(css|js)/([^\"?]+)(\?v=[^\"]*)?\"#\1=\"$revision/\2/\3\"#g" index.html > _site/index.html
+        run: node scripts/montar.mjs "$GITHUB_SHA"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
