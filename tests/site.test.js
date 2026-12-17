@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
-import { prerender, versionAssets } from '../scripts/montar.mjs';
+import { bundleCss, deferFonts, prerender, versionAssets } from '../scripts/montar.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
@@ -65,4 +65,19 @@ test('a montagem escreve os piercings no HTML e versiona CSS e JS', () => {
   assert.ok(html.includes('href="https://www.instagram.com/p/DOuScdvER7j/">Septo</a>'));
   assert.ok(html.includes('src="rev-x/js/main.js"'));
   assert.ok(versionAssets(read('duvidas/index.html'), 'rev-x').includes('href="../rev-x/css/duvidas.css"'));
+});
+
+test('a montagem junta o CSS de cada página num arquivo e não deixa as fontes segurarem a tela', () => {
+  for (const page of ['index.html', 'duvidas/index.html', 'duvidas/perfuracao-limpa/index.html']) {
+    const source = read(page);
+    const { html, name, css } = bundleCss(source, (file) => read(`css/${file}`));
+    const links = html.match(/<link rel="stylesheet" href="(?:\.\.\/)*css\/[^"]+">/g);
+    assert.equal(links.length, 1, page);
+    assert.ok(links[0].includes(`css/${name}`), page);
+    for (const [, file] of source.matchAll(/css\/([a-z]+)\.css/g)) assert.ok(name.includes(file), `${page}: ${file}`);
+    const braces = (text) => [text.split('{').length, text.split('}').length];
+    assert.equal(...braces(css));
+    assert.ok(css.includes('--color-text') && !css.includes('/*'));
+    assert.match(deferFonts(source), /media="print" onload="this\.media='all'"><noscript><link rel="stylesheet" href="https:\/\/fonts/);
+  }
 });
