@@ -7,7 +7,13 @@
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-const PUBLIC = ['index.html', 'manifest.webmanifest', 'robots.txt', 'sitemap.xml', '.nojekyll', 'assets', 'data', 'duvidas'];
+/** Pastas com páginas HTML. Pasta nova entra aqui; `npm test` acusa a que faltar. */
+export const PAGE_DIRS = ['duvidas', 'piercing-orelha', 'piercing-nariz', 'piercing-septo', 'piercing-corpo', 'joias', 'cursos'];
+/** Todas as páginas do site, a partir da raiz do projeto. */
+export const listPages = (root = '.') => ['index.html', ...PAGE_DIRS.flatMap((dir) =>
+  readdirSync(`${root}/${dir}`, { recursive: true }).filter((f) => f.endsWith('.html')).map((f) => `${dir}/${f}`))];
+
+const PUBLIC = ['index.html', 'manifest.webmanifest', 'robots.txt', 'sitemap.xml', '.nojekyll', 'assets', 'data', ...PAGE_DIRS];
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 /** Troca css/… e js/… (também ../css/…) pela pasta da revisão. */
@@ -49,7 +55,7 @@ function build(revision) {
   for (const path of ['css', 'js']) cpSync(path, `_site/${revision}/${path}`, { recursive: true });
 
   const json = (path) => JSON.parse(readFileSync(path, 'utf8'));
-  const pages = ['index.html', ...readdirSync('duvidas', { recursive: true }).filter((f) => f.endsWith('.html')).map((f) => `duvidas/${f}`)];
+  const pages = listPages();
   for (const page of pages) {
     let html = readFileSync(page, 'utf8');
     if (page === 'index.html') html = prerender(html, json('data/pontos.json'), json('data/trabalhos.json'));

@@ -7,15 +7,18 @@ Site da Danielly Paixão, body piercing em Cuiabá-MT. Publicado em https://dani
 ```
 index.html              estrutura da página (HTML semântico, sem CSS nem JS embutidos)
 duvidas/                índice de dúvidas e um texto por pasta (HTML simples, sem JavaScript)
+piercing-*/, joias/, cursos/
+                        uma página por serviço (o JavaScript só carrega os posts do Instagram)
 css/
   tokens.css            tema: cores, fontes, medidas, camadas. Mude a identidade visual aqui.
   base.css              reset, tipografia, botões, chips e quadro de post do Instagram
   sections.css          cada seção da página, na ordem; ajustes de tela no fim
-  duvidas.css           perguntas da página inicial e páginas de duvidas/
+  duvidas.css           perguntas, páginas de duvidas/ e páginas de serviço
   overlays.css          pontos na escultura e o close de cada piercing
   editor.css            editor de pontos (só carrega em #editar)
 js/
   main.js               ponto de entrada: carrega a página em etapas
+  pagina.js             ponto de entrada das páginas de serviço
   config.js             contatos, rótulos e caminhos
   util.js               funções pequenas compartilhadas
   store.js              estado dos pontos de piercing
@@ -49,6 +52,7 @@ A escultura só é redesenhada quando algo muda (câmera, giro, joias). Parada, 
 
 - **Textos e seções:** `index.html`.
 - **Dúvidas:** `duvidas/`. Para um texto novo, copie uma pasta, troque título, descrição, canonical e JSON-LD, ponha o link em `duvidas/index.html` e o endereço em `sitemap.xml`. `npm test` acusa o que faltar.
+- **Páginas de serviço:** uma pasta para cada uma (`piercing-orelha/`, `joias/`…). Para criar outra, copie uma pasta, ponha o nome em `PAGE_DIRS` (`scripts/montar.mjs`), o endereço em `sitemap.xml` e o link no rodapé das páginas.
 - **Cores e fontes:** `css/tokens.css`.
 - **Trabalhos e comentários:** `data/trabalhos.json` e `data/depoimentos.json`.
 - **Pontos de piercing:** abra o site com `#editar` no fim do endereço, ajuste e clique em **Baixar pontos.json**. Substitua `data/pontos.json` pelo arquivo baixado.

@@ -85,3 +85,24 @@
   .qa__answer{padding-right:0}
   .compare{grid-template-columns:minmax(0,1fr)}
 }
+
+/* ---------- páginas de serviço (piercing-…/, joias/, cursos/) ---------- */
+.doc__actions{margin-top:30px}
+.doc__place{margin:18px 0 0;font-size:var(--text-ui);color:var(--color-text-muted)}
+.points{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 36px;margin:0}
+.points div{padding:16px 0;border-bottom:1px solid var(--color-line)}
+.points dt{font:500 22px/1.2 var(--font-display);font-variation-settings:"SOFT" 100}
+.points dd{margin:4px 0 0;font-size:16px;line-height:1.5}
+.points+p{margin-top:22px}
+.doc__works{background:var(--color-bg);padding-block:clamp(44px,6vw,80px)}
+.doc__works h2{font-size:clamp(30px,4vw,42px);line-height:1.1;margin-bottom:22px}
+.doc__works .wrap{max-width:1080px}
+.doc__works--one .wrap{max-width:860px}
+.doc__works .work-grid{align-items:start}
+.doc__works .work-grid--one{grid-template-columns:minmax(0,400px)}
+.doc__works .works-profile{color:var(--color-text);align-items:center;min-height:48px;margin-top:12px}
+@media (max-width:640px){
+  .points{grid-template-columns:minmax(0,1fr)}
+  .doc__actions .btn{width:100%}
+  .doc__works .work-grid--one .work-card{flex-basis:100%}
+}

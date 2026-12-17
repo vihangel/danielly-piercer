@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
-import { bundleCss, deferFonts, prerender, versionAssets } from '../scripts/montar.mjs';
+import { fileURLToPath } from 'node:url';
+import { bundleCss, deferFonts, listPages, prerender, versionAssets } from '../scripts/montar.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
@@ -27,8 +28,7 @@ test('modelos e caminhos de config.js existem', async () => {
 });
 
 const SITE = 'https://daniperfuraaqui.com.br/';
-const pages = ['index.html', ...readdirSync(new URL('duvidas/', root), { recursive: true })
-  .filter((f) => f.endsWith('.html')).map((f) => `duvidas/${f}`)];
+const pages = listPages(fileURLToPath(root));
 
 test('cada página tem título, descrição, um h1, canonical próprio e está no sitemap', () => {
   const sitemap = read('sitemap.xml');
@@ -45,6 +45,21 @@ test('cada página tem título, descrição, um h1, canonical próprio e está n
     for (const [, ld] of html.matchAll(/<script type="application\/ld\+json">(.+?)<\/script>/g)) assert.doesNotThrow(() => JSON.parse(ld), page);
   }
   assert.equal(titles.size, pages.length, 'títulos repetidos');
+});
+
+test('toda pasta com página entra na montagem, e o sitemap só tem páginas que existem', () => {
+  const folders = readdirSync(root, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && !/^(_site|node_modules|\.)/.test(d.name) && existsSync(new URL(`${d.name}/index.html`, root)));
+  for (const { name } of folders) assert.ok(pages.includes(`${name}/index.html`), `${name}/ falta em PAGE_DIRS (scripts/montar.mjs)`);
+  const listed = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => `${m[1].replace(SITE, '')}index.html`);
+  assert.deepEqual(listed.sort(), [...pages].sort());
+});
+
+test('páginas de serviço só mostram posts de data/trabalhos.json', () => {
+  const known = new Set(JSON.parse(read('data/trabalhos.json')).map((w) => w.post));
+  for (const page of pages.filter((p) => p !== 'index.html')) {
+    for (const [, code] of read(page).matchAll(/data-embed="https:\/\/www\.instagram\.com\/p\/([^/]+)\/embed\/"/g)) assert.ok(known.has(code), `${page}: ${code}`);
+  }
 });
 
 test('links internos e âncoras das páginas existem', () => {
@@ -68,7 +83,7 @@ test('a montagem escreve os piercings no HTML e versiona CSS e JS', () => {
 });
 
 test('a montagem junta o CSS de cada página num arquivo e não deixa as fontes segurarem a tela', () => {
-  for (const page of ['index.html', 'duvidas/index.html', 'duvidas/perfuracao-limpa/index.html']) {
+  for (const page of ['index.html', 'duvidas/index.html', 'duvidas/perfuracao-limpa/index.html', 'piercing-corpo/index.html']) {
     const source = read(page);
     const { html, name, css } = bundleCss(source, (file) => read(`css/${file}`));
     const links = html.match(/<link rel="stylesheet" href="(?:\.\.\/)*css\/[^"]+">/g);
