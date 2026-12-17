@@ -30,6 +30,21 @@ export function isLowPower() {
   return isTouch() || innerWidth <= 900 || fewCores || saveData;
 }
 
+/**
+ * Falso quando o navegador desenha 3D só com o processador (sem placa de vídeo ou com ela desligada).
+ * Aí cada quadro pode travar a página, e a escultura usa o modo mais simples.
+ */
+export function hasGpu() {
+  const canvas = document.createElement('canvas');
+  const options = { failIfMajorPerformanceCaveat: true };
+  const gl = canvas.getContext('webgl2', options) || canvas.getContext('webgl', options);
+  if (!gl) return false;
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+}
+
 /** Roda quando o navegador estiver livre, depois do conteúdo aparecer. */
 export function whenIdle(fn, timeout = 1200) {
   if ('requestIdleCallback' in window) requestIdleCallback(fn, { timeout });

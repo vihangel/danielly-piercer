@@ -1,12 +1,14 @@
 // Escultura 3D: monta a cena, carrega o modelo e desenha só quando algo muda
 // (câmera andando, giro, balanço da abertura ou joias novas). Parada, a cena não gasta nada.
+// Sem placa de vídeo (software), a câmera vai direto ao lugar, sem balanço, sombra nem textura do barro.
+// São poucos os visitantes assim, mas é também como o teste de velocidade do Google abre a página.
 //
 // Este módulo é carregado depois que o conteúdo da página aparece (ver js/main.js).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MODELS, DRACO_DECODER } from '../config.js';
-import { clamp, prefersReducedMotion } from '../util.js';
+import { clamp, hasGpu, prefersReducedMotion } from '../util.js';
 import { getPoints, onPointsChange } from '../store.js';
 import { stageState, stageSection, sceneInView, onStageChange, scrollToStage } from '../ui/scroll.js';
 import { sceneColors } from './theme.js';
@@ -51,24 +53,26 @@ function addLights(scene, lowPower) {
 }
 
 export async function startScene({ canvas, hotspotLayer, loader, lowPower, onPointClick }) {
-  const reduceMotion = prefersReducedMotion();
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: lowPower ? 'low-power' : 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, lowPower ? 1.5 : 2));
+  const software = !hasGpu();
+  if (software) lowPower = true;
+  let still = software || prefersReducedMotion(); // câmera direta e sem balanço
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !software, alpha: true, powerPreference: lowPower ? 'low-power' : 'high-performance' });
+  renderer.setPixelRatio(software ? 0.75 : Math.min(devicePixelRatio, lowPower ? 1.5 : 2));
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !software;
   renderer.shadowMap.type = lowPower ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 
   const colors = sceneColors();
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(colors.fog, 9, 16);
-  scene.environment = studioEnvironment(renderer);
+  if (!software) scene.environment = studioEnvironment(renderer);
   addLights(scene, lowPower);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 60);
 
   const root = new THREE.Group();
   scene.add(root);
-  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 3, lowPower ? 40 : 72), new THREE.MeshStandardMaterial({ color: colors.plinth, roughness: 0.92 }));
+  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 3, lowPower ? 40 : 72), software ? new THREE.MeshLambertMaterial({ color: colors.plinth }) : new THREE.MeshStandardMaterial({ color: colors.plinth, roughness: 0.92 }));
   plinth.position.set(0, -2.12, -0.05);
   plinth.receiveShadow = true;
   root.add(plinth);
@@ -79,7 +83,11 @@ export async function startScene({ canvas, hotspotLayer, loader, lowPower, onPoi
   model.position.set(0.038, -0.62, -0.12);
   root.add(model);
 
-  const materials = {
+  const materials = software ? {
+    clay: new THREE.MeshLambertMaterial({ color: colors.clay }),
+    ouro: new THREE.MeshLambertMaterial({ color: colors.gold }),
+    prata: new THREE.MeshLambertMaterial({ color: colors.silver }),
+  } : {
     clay: createClayMaterial(colors.clay, { lowQuality: lowPower }),
     ouro: new THREE.MeshStandardMaterial({ color: colors.gold, roughness: 0.18, metalness: 1, envMapIntensity: 2 }),
     prata: new THREE.MeshStandardMaterial({ color: colors.silver, roughness: 0.14, metalness: 1, envMapIntensity: 2 }),
@@ -90,6 +98,8 @@ export async function startScene({ canvas, hotspotLayer, loader, lowPower, onPoi
   let height = 0;
   let narrow = false;
   let needsRender = true;
+  let drawnAt = 0;
+  let slowFrames = 0;
   let loaded = false;
   let editing = false;
   let region = '';
@@ -274,15 +284,20 @@ export async function startScene({ canvas, hotspotLayer, loader, lowPower, onPoi
   }
 
   // ---------- desenho ----------
+  let frameAt = 0;
   function frame(now) {
     requestAnimationFrame(frame);
+    const previousFrame = frameAt;
+    frameAt = now;
     if (!editing && !sceneInView()) return;
+    // sem placa de vídeo: espera o modelo e deixa folga entre um quadro e outro
+    if (software && (!loaded || now - drawnAt < 200)) return;
 
     const state = stageState();
     if (editing) orbitGoal(orbit, goalPos, goalTarget);
     else scrollGoal(state, camera.aspect, narrow, goalPos, goalTarget);
 
-    const follow = reduceMotion ? 1 : editing ? 0.25 : 0.07;
+    const follow = still ? 1 : editing ? 0.25 : 0.07;
     const cameraMoving = cameraPos.distanceToSquared(goalPos) > 1e-7 || cameraTarget.distanceToSquared(goalTarget) > 1e-7;
     if (cameraMoving) {
       cameraPos.lerp(goalPos, follow);
@@ -290,17 +305,23 @@ export async function startScene({ canvas, hotspotLayer, loader, lowPower, onPoi
     }
 
     const rotating = Math.abs(rotationGoal - rotation) > 1e-4;
-    if (rotating) rotation += (rotationGoal - rotation) * (reduceMotion ? 1 : 0.08);
+    if (rotating) rotation += (rotationGoal - rotation) * (still ? 1 : 0.08);
     // balanço suave na abertura, só no computador
-    const sway = !editing && !lowPower && !reduceMotion && !press && state.index === 0 ? Math.sin(now * 0.00035) * 0.3 : 0;
+    const sway = !editing && !lowPower && !still && !press && state.index === 0 ? Math.sin(now * 0.00035) * 0.3 : 0;
     const targetRotation = editing ? 0 : rotation + sway;
 
     if (!needsRender && !cameraMoving && !rotating && root.rotation.y === targetRotation) return;
+    // aparelho que não dá conta: depois de 6 quadros lentos seguidos, a escultura para de se mexer sozinha
+    if (!still && loaded) {
+      slowFrames = now - previousFrame > 120 ? slowFrames + 1 : 0;
+      still = slowFrames >= 6;
+    }
     needsRender = false;
     root.rotation.y = targetRotation;
     camera.position.copy(cameraPos);
     camera.lookAt(cameraTarget);
     renderer.render(scene, camera);
+    drawnAt = performance.now();
     if (loaded && !canvas.classList.contains('is-ready')) {
       canvas.classList.add('is-ready');
       performance.mark('scene-interactive');

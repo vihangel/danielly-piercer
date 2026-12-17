@@ -1,14 +1,16 @@
 // Posts do Instagram pesam cerca de 1 MB cada, então entram numa fila:
 // - o post que está (ou quase está) na tela carrega primeiro, no máximo 2 ao mesmo tempo;
-// - com a fila livre, os outros posts da página vão carregando em segundo plano,
-//   um por vez e só quando o navegador está ocioso, para não travar a rolagem.
+// - junto com ele entra o próximo do carrossel, para já estar pronto ao arrastar;
+// - no computador, depois que a pessoa começa a usar a página, os outros posts vão
+//   carregando em segundo plano, um por vez e só com o navegador ocioso.
+//   No celular não: seriam mais de 10 MB do plano de dados de quem talvez nem role até lá.
 // Até o iframe carregar, o quadro mostra o texto de data-loading.
 //
 // Uso no HTML: <div class="embed" data-embed="URL" data-title="..." data-loading="Carregando…"></div>
 //
 // O post do Instagram avisa a própria altura (mensagem MEASURE). O quadro cresce até
 // essa altura, então o iframe não precisa de rolagem interna.
-import { whenIdle } from '../util.js';
+import { isTouch, whenIdle } from '../util.js';
 
 const MAX_ACTIVE = 2; // posts carregando ao mesmo tempo
 const LOAD_TIMEOUT = 10000; // se o Instagram não responder, libera a vaga depois disso
@@ -25,14 +27,21 @@ const observer = 'IntersectionObserver' in window
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
         observer.unobserve(entry.target);
-        if (!urgent.includes(entry.target)) urgent.push(entry.target);
+        for (const el of [entry.target, nextInCarousel(entry.target)]) {
+          if (el && !urgent.includes(el)) urgent.push(el);
+        }
       }
       pump();
-    }, { rootMargin: '400px 400px' })
+    }, { rootMargin: '800px 400px' })
   : null;
 
 const isMounted = (el) => el.dataset.mounted === el.dataset.embed;
 const isShown = (el) => el.isConnected && el.getClientRects().length > 0;
+
+const nextInCarousel = (el) => {
+  const next = el.parentElement.nextElementSibling;
+  return next && !next.hidden ? next.querySelector('.embed[data-embed]') : null;
+};
 
 /** Próximo quadro em segundo plano: o primeiro visível na ordem da página. */
 function nextInBackground() {
@@ -134,15 +143,20 @@ export function lazyEmbed(el) {
 }
 
 /**
- * Libera o carregamento em segundo plano. Fica desligado com economia de dados
- * ou conexão 2G: aí cada post só carrega quando chega perto da tela.
+ * Libera o carregamento em segundo plano no primeiro movimento da pessoa. Fica desligado
+ * no celular, com economia de dados ou em 2G: aí cada post só carrega perto da tela.
  */
 export function startBackgroundEmbeds() {
   if (!enabled) return;
   const connection = navigator.connection;
-  if (connection?.saveData || /2g/.test(connection?.effectiveType || '')) return;
-  background = true;
-  pump();
+  if (isTouch() || innerWidth <= 900 || connection?.saveData || /2g/.test(connection?.effectiveType || '')) return;
+  const begin = () => {
+    if (background) return;
+    background = true;
+    pump();
+  };
+  if (scrollY > 0) begin();
+  else for (const type of ['scroll', 'pointermove', 'keydown']) addEventListener(type, begin, { once: true, passive: true });
 }
 
 /** Troca o post de um quadro. immediate = carrega já, fora da fila (usado no close). */
