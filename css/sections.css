@@ -78,16 +78,14 @@ main a,main button,main ul,main input,main label,.solid{pointer-events:auto}
 .subfilters[hidden]{display:none}
 .subfilters .chip{min-height:40px;padding:0 14px;font-size:14px}
 .work-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px}
-.work-card{border-radius:var(--radius);overflow:hidden;border:1px solid var(--color-line);display:flex;flex-direction:column;background:var(--mist)}
+.work-card{border-radius:var(--radius);overflow:hidden;border:1px solid var(--color-line);display:flex;flex-direction:column;background:var(--color-raised)}
 .work-card[hidden]{display:none}
 .work-card .embed{
   aspect-ratio:4/7.4;
   flex:none;
-  overflow:auto;
-  overscroll-behavior:contain;
+  overflow:hidden;
 }
-.work-card .embed iframe{min-height:100%}
-.work-card__link{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:70px;flex:1;padding:12px 14px;font-size:14px;font-weight:600;text-decoration:none;background:var(--color-raised)}
+.work-card__link{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:70px;margin-top:auto;padding:12px 14px;font-size:14px;font-weight:600;text-decoration:none;background:var(--color-raised)}
 .work-card__link small{color:var(--color-text-muted);font-weight:500}
 .work-card__link:hover{background:var(--color-hover)}
 .works-more{margin-top:18px}
