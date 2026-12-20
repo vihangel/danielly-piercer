@@ -17,10 +17,11 @@ function cardHtml(post) {
   </article>`;
 }
 
-const wide = matchMedia('(min-width: 901px)');
-
-export function createWorks({ grid, filters, types, more, nav, hint }, instagramPosts) {
-  const posts = [...instagramPosts.slice(0, 3), ...intimateWorks, ...instagramPosts.slice(3)];
+export function createWorks({ grid, filters, types, more, nav }, instagramPosts) {
+  // uma foto de mamilo e a de vulva aparecem cedo; as outras de mamilo vão para o fim
+  const [firstNipple, ...moreNipples] = intimateWorks.filter((w) => w.gallery === 'mamilo');
+  const others = intimateWorks.filter((w) => w.gallery !== 'mamilo');
+  const posts = [...instagramPosts.slice(0, 3), firstNipple, ...others, ...instagramPosts.slice(3), ...moreNipples];
   let region = 'todos';
   let type = '';
   let limit = WORKS_PAGE_SIZE;
@@ -55,15 +56,18 @@ export function createWorks({ grid, filters, types, more, nav, hint }, instagram
       .map(([key, label]) => `<li><button type="button" data-region="${key}" aria-pressed="${key === region}">${label}<small>${countIn(key)}</small></button></li>`)
       .join('');
 
-    // no computador os tipos ficam sempre abertos; no celular aparecem depois de escolher a região
-    const typeList = region === 'todos' && !wide.matches ? [] : [...new Set(inRegion.flatMap((p) => p.tipos))];
-    if (hint) hint.hidden = typeList.length > 0;
+    // os tipos ficam sempre abertos; no celular viram uma linha que rola para o lado
+    const typeList = [...new Set(inRegion.flatMap((p) => p.tipos))];
+    // guarda a rolagem da linha de tipos para a tag tocada não sair da tela
+    const typesScroll = types.dataset.for === region ? types.scrollLeft : 0;
+    types.dataset.for = region;
     types.hidden = !typeList.length;
     types.innerHTML = typeList.length
       ? ['', ...typeList]
           .map((t) => `<li><button type="button" class="chip" data-type="${escapeHtml(t)}" aria-pressed="${t === type}">${t ? escapeHtml(t) : 'Todas'}<small>${inRegion.filter((p) => !t || p.tipos.includes(t)).length}</small></button></li>`)
           .join('')
       : '';
+    types.scrollLeft = typesScroll;
   }
 
   filters.addEventListener('click', (event) => {
@@ -105,7 +109,6 @@ export function createWorks({ grid, filters, types, more, nav, hint }, instagram
 
   render();
   syncNav();
-  wide.addEventListener('change', render);
 
   return {
     /** Abre a grade já filtrada por uma região (usado pelo close). */

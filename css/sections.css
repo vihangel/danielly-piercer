@@ -76,8 +76,6 @@ main a,main button,main ul,main input,main label,.solid{pointer-events:auto}
 .filters button:hover{color:var(--color-text)}
 .subfilters{list-style:none;margin:18px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .subfilters[hidden]{display:none}
-.works-hint{margin:16px 0 0;font-size:var(--text-sm);color:var(--color-text-muted)}
-.works-hint[hidden]{display:none}
 .subfilters .chip{min-height:40px;padding:0 14px;font-size:14px}
 .work-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px}
 .work-card{border-radius:var(--radius);overflow:hidden;border:1px solid var(--color-line);display:flex;flex-direction:column;background:var(--color-raised)}
@@ -100,8 +98,7 @@ main a,main button,main ul,main input,main label,.solid{pointer-events:auto}
 
 /* ---------- comentários ---------- */
 .voices{background:var(--color-surface);padding-block:0 clamp(72px,10vw,140px);overflow:hidden}
-.voices h2{font-size:clamp(36px,4.4vw,56px)}
-.voices-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px 24px;margin-bottom:28px}
+.voices h2{font-size:clamp(36px,4.4vw,56px);margin-bottom:28px}
 .marquee{display:flex;gap:16px;width:max-content;animation:roll 48s linear infinite}
 .marquee:hover,.marquee.is-paused{animation-play-state:paused}
 @keyframes roll{to{transform:translateX(calc(-50% - 8px))}}
@@ -176,6 +173,9 @@ main a,main button,main ul,main input,main label,.solid{pointer-events:auto}
   .works-side{position:static}
   .filters{display:flex;flex-wrap:wrap;gap:8px;border:0}
   .filters li{flex:none}
+  .subfilters{flex-wrap:nowrap;overflow-x:auto;margin-inline:-24px;padding:0 24px 4px;scrollbar-width:none;overscroll-behavior-x:contain}
+  .subfilters::-webkit-scrollbar{display:none}
+  .subfilters li{flex:none}
   .filters button{width:auto;min-height:var(--tap);padding:0 16px;border:1px solid var(--color-line-strong);border-radius:var(--radius-pill);font-size:18px}
   .filters button small{display:none}
   .filters button[aria-pressed="true"]{padding-left:16px;background:var(--color-text);color:var(--color-on-dark)}

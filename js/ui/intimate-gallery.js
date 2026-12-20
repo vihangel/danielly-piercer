@@ -1,6 +1,12 @@
+// Fotos com nudez (mamilo e vulva) ficam no site, não no Instagram.
+// Cada foto é um cartão próprio, coberto até a pessoa escolher ver.
+const MAMILO_FOTOS = 13;
+
 export const intimateWorks = [
-  { post: 'catalogo-mamilo', regiao: 'corpo', titulo: 'Piercing no mamilo', tipos: ['Mamilo'], gallery: 'mamilo', count: 13 },
-  { post: 'catalogo-vulva', regiao: 'corpo', titulo: 'Piercing na vulva', tipos: ['Vulva'], gallery: 'vulva', count: 1 },
+  ...Array.from({ length: MAMILO_FOTOS }, (_, i) => ({
+    post: `catalogo-mamilo-${i + 1}`, regiao: 'corpo', titulo: 'Piercing no mamilo', tipos: ['Mamilo'], gallery: 'mamilo', photo: i + 1,
+  })),
+  { post: 'catalogo-vulva-1', regiao: 'corpo', titulo: 'Piercing na vulva', tipos: ['Vulva'], gallery: 'vulva', photo: 1 },
 ];
 
 const preference = 'dani:show-sensitive-portfolio';
@@ -8,8 +14,9 @@ let revealed = false;
 try { revealed = sessionStorage.getItem(preference) === 'yes'; } catch { /* Storage is optional. */ }
 
 export function intimateCard(work) {
-  const { post, titulo, gallery, count } = work;
-  return `<article class="work-card intimate-card" data-post="${post}" data-gallery="${gallery}" id="galeria-${gallery}" aria-label="${titulo}">
+  const { post, titulo, gallery, photo } = work;
+  const first = photo === 1 ? ` id="galeria-${gallery}"` : '';
+  return `<article class="work-card intimate-card" data-post="${post}" data-gallery="${gallery}" data-photo="${photo}"${first} aria-label="${titulo}">
     <div class="embed intimate-card__frame">
       <header class="intimate-card__profile"><strong>daniperfuraaqui</strong><span>Portfólio</span></header>
       <div class="intimate-card__media">
@@ -20,54 +27,33 @@ export function intimateCard(work) {
         <img alt="" decoding="async" loading="lazy" hidden>
       </div>
     </div>
-    <footer class="work-card__link">
-      <span>${titulo}<small data-count>${count} ${count === 1 ? 'foto' : 'fotos'}</small></span>
-      ${count > 1 ? '<div class="intimate-card__nav" data-photo-nav hidden><button type="button" data-step-photo="-1" aria-label="Foto anterior">‹</button><button type="button" data-step-photo="1" aria-label="Próxima foto">›</button></div>' : ''}
-    </footer>
+    <footer class="work-card__link"><span>${titulo}</span></footer>
   </article>`;
 }
 
 export function initIntimateCards(grid) {
-  const cards = [...grid.querySelectorAll('[data-gallery]')].map((card) => ({
-    card, work: intimateWorks.find(({ gallery }) => gallery === card.dataset.gallery), index: 0,
-  }));
-
-  function showPhoto({ card, work, index }) {
-    const photo = card.querySelector('img');
-    photo.alt = `${work.titulo}, trabalho da Dani, foto ${index + 1}`;
-    photo.src = `/assets/catalogo-corpo/${work.gallery}-${index + 1}.webp`;
-    card.querySelector('[data-count]').textContent = `Foto ${index + 1} de ${work.count}`;
-  }
+  const cards = [...grid.querySelectorAll('[data-gallery]')];
 
   function revealAll() {
-    for (const item of cards) {
-      const { card } = item;
+    for (const card of cards) {
+      const photo = card.querySelector('img');
       card.querySelector('[data-cover]').hidden = true;
-      card.querySelector('img').hidden = false;
-      const nav = card.querySelector('[data-photo-nav]');
-      if (nav) nav.hidden = false;
-      showPhoto(item);
+      photo.alt = `${card.getAttribute('aria-label')}, trabalho da Dani`;
+      photo.src = `/assets/catalogo-corpo/${card.dataset.gallery}-${card.dataset.photo}.webp`;
+      photo.hidden = false;
     }
   }
 
   if (revealed) revealAll();
   grid.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-reveal], [data-step-photo]');
-    if (!button) return;
-    const item = cards.find(({ card }) => card === button.closest('[data-gallery]'));
-    if (!item) return;
-
-    if (button.hasAttribute('data-reveal')) {
-      revealed = true;
-      try { sessionStorage.setItem(preference, 'yes'); } catch { /* The current page still unlocks. */ }
-      revealAll();
-      item.card.tabIndex = -1;
-      item.card.focus({ preventScroll: true });
-      return;
-    }
-
-    item.index = (item.index + Number(button.dataset.stepPhoto) + item.work.count) % item.work.count;
-    showPhoto(item);
+    const button = event.target.closest('[data-reveal]');
+    const card = button?.closest('[data-gallery]');
+    if (!card) return;
+    revealed = true;
+    try { sessionStorage.setItem(preference, 'yes'); } catch { /* The current page still unlocks. */ }
+    revealAll();
+    card.tabIndex = -1;
+    card.focus({ preventScroll: true });
   });
 }
 
