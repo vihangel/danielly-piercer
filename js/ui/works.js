@@ -6,8 +6,10 @@
 import { REGIONS, WORKS_PAGE_SIZE } from '../config.js';
 import { escapeHtml, igUrl, igEmbedUrl } from '../util.js';
 import { lazyEmbed } from './embeds.js';
+import { initIntimateCards, intimateCard, intimateWorks } from './intimate-gallery.js';
 
 function cardHtml(post) {
+  if (post.gallery) return intimateCard(post);
   return `<article class="work-card" data-post="${escapeHtml(post.post)}" hidden>
     <div class="embed" data-embed="${igEmbedUrl(post.post)}" data-title="${escapeHtml(post.titulo)}, post da Dani no Instagram" data-loading="Carregando post…"></div>
     <a class="work-card__tap" href="${igUrl(post.post)}" tabindex="-1" aria-hidden="true"></a>
@@ -15,13 +17,15 @@ function cardHtml(post) {
   </article>`;
 }
 
-export function createWorks({ grid, filters, types, more, nav }, posts) {
+export function createWorks({ grid, filters, types, more, nav }, instagramPosts) {
+  const posts = [...instagramPosts.slice(0, 3), ...intimateWorks, ...instagramPosts.slice(3)];
   let region = 'todos';
   let type = '';
   let limit = WORKS_PAGE_SIZE;
 
   grid.innerHTML = posts.map(cardHtml).join('');
   const cards = [...grid.children];
+  initIntimateCards(grid);
 
   const countIn = (key) => (key === 'todos' ? posts.length : posts.filter((p) => p.regiao === key).length);
 
@@ -33,7 +37,7 @@ export function createWorks({ grid, filters, types, more, nav }, posts) {
     for (const card of cards) {
       const show = visible.has(card.dataset.post);
       card.hidden = !show;
-      if (show && !card.dataset.watched) {
+      if (show && !card.dataset.watched && !card.dataset.gallery) {
         card.dataset.watched = '1';
         lazyEmbed(card.querySelector('.embed'));
       }

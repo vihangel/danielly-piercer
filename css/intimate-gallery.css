@@ -1,12 +1,54 @@
-.intimate-catalog { margin-block: 2rem; }
-.intimate-catalog__cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 1rem; }
-.intimate-catalog__card { padding: 1.25rem; border: 1px solid #8a9f80; border-radius: 1rem; background: #f3eee4; color: #132a1d; }
-.intimate-catalog__card h3 { margin-block: 0 .5rem; }
-.intimate-gallery { width: min(calc(100% - 2rem), 40rem); max-height: 90dvh; padding: clamp(1rem, 4vw, 2rem); border: 0; border-radius: 1rem; background: #f3eee4; color: #132a1d; text-align: center; }
-.intimate-gallery::backdrop { background: rgb(15 24 17 / 84%); }
-.intimate-gallery figure { margin: 0; }
-.intimate-gallery img { display: block; width: auto; max-width: 100%; max-height: 55dvh; object-fit: contain; margin-inline: auto; }
-.intimate-gallery figcaption { margin-block: .5rem; }
-.intimate-gallery__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
-.intimate-gallery button { min-height: 44px; }
-.intimate-gallery button:focus-visible, .intimate-catalog button:focus-visible { outline: 2px solid #132a1d; outline-offset: 3px; }
+.intimate-card__frame {
+  display: flex;
+  flex-direction: column;
+  background: var(--color-raised);
+  overflow: hidden;
+}
+.intimate-card__frame::before { content: none; }
+.intimate-card__profile {
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: 1rem;
+  color: var(--color-text);
+  font-size: .875rem;
+}
+.intimate-card__profile span { color: var(--color-text-muted); }
+.intimate-card__media {
+  display: grid;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: var(--color-surface);
+}
+.intimate-card__cover {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  text-align: center;
+  color: var(--color-text);
+  background:
+    radial-gradient(ellipse at 30% 20%, #f2e8d6 0, transparent 64%),
+    radial-gradient(ellipse at 70% 72%, #bcb09b 0, transparent 63%),
+    var(--mist);
+}
+.intimate-card__cover p { margin: 0; line-height: 1.5; }
+.intimate-card__media img { width: 100%; height: 100%; position: absolute; object-fit: contain; }
+.intimate-card .work-card__link:hover { background: var(--color-raised); }
+.intimate-card .work-card__link small { display: block; }
+.intimate-card__nav { display: flex; gap: .25rem; }
+.intimate-card__nav button {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 50%;
+  background: var(--color-raised);
+  color: var(--color-text);
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+.intimate-card [hidden] { display: none; }

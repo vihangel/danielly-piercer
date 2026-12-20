@@ -25,7 +25,7 @@ export function createDetail({ onShowWorks }) {
     const gallery = { mamilos: 'mamilo', vulva: 'vulva' }[point.id];
     const code = gallery ? '' : point.post || REGION_POST[point.region];
     media.querySelector('.detail__empty').textContent = gallery
-      ? 'As fotos estão no portfólio, com aviso de nudez antes de abrir.'
+      ? 'As fotos estão no portfólio com aviso de nudez.'
       : 'Peça fotos desse piercing pelo WhatsApp.';
     media.classList.toggle('is-empty', !code && !point.image);
     media.classList.toggle('no-embed', !code);
