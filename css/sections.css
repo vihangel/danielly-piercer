@@ -80,8 +80,14 @@ main a,main button,main ul,main input,main label,.solid{pointer-events:auto}
 .work-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px}
 .work-card{border-radius:var(--radius);overflow:hidden;border:1px solid var(--color-line);display:flex;flex-direction:column;background:var(--mist)}
 .work-card[hidden]{display:none}
-.work-card .embed{aspect-ratio:4/5.9}
-.work-card__link{display:flex;justify-content:space-between;gap:10px;padding:12px 14px;font-size:14px;font-weight:600;text-decoration:none;background:var(--color-raised)}
+.work-card .embed{
+  aspect-ratio:4/7.4;
+  flex:none;
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+.work-card .embed iframe{min-height:100%}
+.work-card__link{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:70px;flex:1;padding:12px 14px;font-size:14px;font-weight:600;text-decoration:none;background:var(--color-raised)}
 .work-card__link small{color:var(--color-text-muted);font-weight:500}
 .work-card__link:hover{background:var(--color-hover)}
 .works-more{margin-top:18px}
@@ -183,10 +189,9 @@ main a,main button,main ul,main input,main label,.solid{pointer-events:auto}
   .card__deco{width:120px;height:120px;right:-24px;top:-24px;opacity:.55}
   .work-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin-inline:-24px;padding:4px 24px 8px;scrollbar-width:none;overscroll-behavior-x:contain}
   .work-grid::-webkit-scrollbar{display:none}
-  .work-grid{align-items:flex-start}
   .work-card{flex:0 0 82%;scroll-snap-align:center}
   /* no celular o dedo arrasta o carrossel, não o post: a camada cobre o iframe e o toque abre o post no Instagram */
-  .work-card__tap{display:block;position:absolute;left:0;right:0;top:0;bottom:46px;z-index:2}
+  .work-card__tap{display:block;position:absolute;left:0;right:0;top:0;bottom:70px;z-index:2}
   .work-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
   .work-nav__btn{all:unset;box-sizing:border-box;cursor:pointer;width:var(--tap);height:var(--tap);display:grid;place-items:center;border-radius:50%;border:1px solid var(--color-line-strong);font-size:26px;line-height:1}
   .work-nav__btn:disabled{opacity:.35;cursor:default}

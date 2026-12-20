@@ -98,7 +98,6 @@
 .doc__works h2{font-size:clamp(30px,4vw,42px);line-height:1.1;margin-bottom:22px}
 .doc__works .wrap{max-width:1080px}
 .doc__works--one .wrap{max-width:860px}
-.doc__works .work-grid{align-items:start}
 .doc__works .work-grid--one{grid-template-columns:minmax(0,400px)}
 .doc__works .works-profile{color:var(--color-text);align-items:center;min-height:48px;margin-top:12px}
 @media (max-width:640px){

@@ -8,8 +8,8 @@
 //
 // Uso no HTML: <div class="embed" data-embed="URL" data-title="..." data-loading="Carregando…"></div>
 //
-// O post do Instagram avisa a própria altura (mensagem MEASURE). O quadro cresce até
-// essa altura, então o iframe não precisa de rolagem interna.
+// O Instagram informa a altura do post. Na grade, o iframe mantém a altura
+// informada dentro de um quadro de tamanho fixo, com rolagem para posts mais altos.
 import { isTouch, whenIdle } from '../util.js';
 
 const MAX_ACTIVE = 2; // posts carregando ao mesmo tempo
@@ -127,7 +127,7 @@ addEventListener('message', (event) => {
   for (const frame of document.querySelectorAll('.embed iframe')) {
     if (frame.contentWindow !== event.source) continue;
     frame.style.height = `${Math.ceil(height)}px`;
-    frame.parentElement.classList.add('is-measured');
+    if (!frame.closest('.work-card')) frame.parentElement.classList.add('is-measured');
     break;
   }
 });
