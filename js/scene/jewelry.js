@@ -49,7 +49,21 @@ function buildJewel(point, materials) {
     return add(new THREE.TorusGeometry(R, tube, 12, 48), at.clone().addScaledVector(edge, -R * 0.72), q);
   };
 
-  if (!spots.length) return { group, anchor };
+  // os outros furos do mesmo ponto (outro lado do angel fangs, outro mamilo, outro lóbulo)
+  // ganham um marcador próprio; o primeiro já é o anchor
+  const step = point.jewel === 'barra' || point.jewel === 'fangs' ? 2 : point.jewel === 'umbigo' ? Math.max(spots.length, 1) : 1;
+  const marks = [];
+  for (let i = step; i + step <= spots.length; i += step) {
+    const set = spots.slice(i, i + step);
+    const mark = new THREE.Object3D();
+    if (point.jewel === 'barra') mark.position.copy(set[0].p).add(set[1].p).multiplyScalar(0.5);
+    else mark.position.copy(set[0].p);
+    mark.userData.normal = set.reduce((n, s) => n.add(s.n), V(0, 0, 0)).normalize();
+    group.add(mark);
+    marks.push(mark);
+  }
+
+  if (!spots.length) return { group, anchor, marks };
 
   if (point.jewel === 'barra') {
     // cada par de posições é uma barra, com uma bolinha em cada ponta
@@ -70,7 +84,7 @@ function buildJewel(point, materials) {
         group.add(anchor);
       }
     }
-    return { group, anchor };
+    return { group, anchor, marks };
   }
   if (point.jewel === 'umbigo') {
     const top = spots[0];
@@ -100,7 +114,7 @@ function buildJewel(point, materials) {
     });
   }
   if (anchor) anchor.userData.normal = spots[0].n;
-  return { group, anchor };
+  return { group, anchor, marks };
 }
 
 /** Cria o grupo das joias dentro do modelo e devolve rebuild(points) → [{ point, anchor }]. */
@@ -115,7 +129,7 @@ export function createJewelry(model, materials) {
       const jewel = buildJewel(point, materials);
       jewel.group.userData.pointId = point.id;
       group.add(jewel.group);
-      return { point, anchor: jewel.anchor };
+      return { point, anchor: jewel.anchor, marks: jewel.marks };
     });
   }
 

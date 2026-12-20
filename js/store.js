@@ -1,7 +1,8 @@
 // Estado dos pontos de piercing. Quem precisa reagir a mudanças assina onPointsChange.
 //
 // Formato interno de um ponto:
-// { id, name, region, description, jewel, metal, size, post, image, positions: [[x, y, z, nx, ny, nz], ...] }
+// { id, name, region, description, jewel, metal, size, post, image, area, positions: [[x, y, z, nx, ny, nz], ...] }
+// area = o ponto é uma região (ex.: lóbulo); ao destacar, a escultura mostra a área possível tracejada.
 // As posições estão em coordenadas do modelo 3D (a escultura tem 1 unidade de altura).
 import { REGIONS, JEWELS, METALS } from './config.js';
 import { clamp, igCode } from './util.js';
@@ -38,6 +39,7 @@ export function fromJson(list) {
       size: clamp(Number(raw.tamanho) || 1, 0.5, 2),
       post: igCode(raw.post),
       image: isValidImagePath(raw.imagem) ? raw.imagem : '',
+      area: raw.area === true,
       positions,
     });
   }
@@ -56,6 +58,7 @@ export function toJson(list) {
     tamanho: p.size,
     post: p.post,
     ...(p.image ? { imagem: p.image } : {}),
+    ...(p.area ? { area: true } : {}),
     posicoes: p.positions.map((a) => ({
       x: round(a[0]), y: round(a[1]), z: round(a[2]),
       nx: round(a[3]), ny: round(a[4]), nz: round(a[5]),

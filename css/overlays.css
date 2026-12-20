@@ -9,7 +9,15 @@
 .hot:hover span,.hot:focus-visible span,.hot.is-hi span{opacity:1}
 .hot:hover::before,.hot.is-hi::before{border-color:var(--gold);background:rgba(180,139,59,.25)}
 @keyframes ring{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.3);opacity:0}}
-@media (pointer:coarse){.hot::after{animation:none;opacity:.6}}
+/* furos extras do mesmo ponto (outro lado do angel fangs, outro mamilo, outros lóbulos) */
+.hot--extra{width:32px;height:32px;margin:-16px 0 0 -16px}
+.hot--extra::before{inset:9px}
+.hot--extra::after{display:none}
+/* região possível de um ponto (ex.: lóbulo), tracejada ao destacar */
+.hot-areas{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.hot-area{fill:rgba(150,28,24,.24);stroke:#7d1812;stroke-width:2.5;stroke-dasharray:6 5;stroke-linejoin:round;opacity:0;transition:opacity .25s}
+.hot-area.is-lit{opacity:1}
+@media (pointer:coarse){.hot::after{animation:none;opacity:.6}.hot-area{opacity:.7}}
 
 /* ---------- close do piercing ---------- */
 .detail{position:fixed;inset:0;z-index:var(--z-detail);background:var(--color-surface);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);
