@@ -22,7 +22,11 @@ export function createDetail({ onShowWorks }) {
     byId('detail-works').textContent = `Ver trabalhos de ${region.toLowerCase()}`;
     byId('detail-book').href = whatsappUrl(`Oi, Dani! Vim pelo site e quero agendar um piercing: ${point.name}.`);
 
-    const code = point.post || REGION_POST[point.region];
+    const gallery = { mamilos: 'mamilo', vulva: 'vulva' }[point.id];
+    const code = gallery ? '' : point.post || REGION_POST[point.region];
+    media.querySelector('.detail__empty').textContent = gallery
+      ? 'As fotos estão no portfólio, com aviso de nudez antes de abrir.'
+      : 'Peça fotos desse piercing pelo WhatsApp.';
     media.classList.toggle('is-empty', !code && !point.image);
     media.classList.toggle('no-embed', !code);
     photo.hidden = !point.image;
@@ -38,8 +42,8 @@ export function createDetail({ onShowWorks }) {
       link.textContent = code === MAP_POST ? 'Ver o Mapa das Perfurações no Instagram' : 'Abrir no Instagram';
     } else {
       clearEmbed(embed);
-      link.href = INSTAGRAM;
-      link.textContent = 'Ver todos os trabalhos no Instagram';
+      link.href = gallery ? `./piercing-corpo/#galeria-${gallery}` : INSTAGRAM;
+      link.textContent = gallery ? 'Ver portfólio de perfurações' : 'Ver todos os trabalhos no Instagram';
     }
   }
 
