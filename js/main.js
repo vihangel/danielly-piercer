@@ -42,6 +42,7 @@ const works = createWorks({
   types: byId('works-types'),
   more: byId('works-more'),
   nav: byId('works-nav'),
+  hint: byId('works-hint'),
 }, worksJson);
 
 renderVoices(byId('voices'), voicesJson);

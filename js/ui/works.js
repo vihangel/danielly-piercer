@@ -17,7 +17,9 @@ function cardHtml(post) {
   </article>`;
 }
 
-export function createWorks({ grid, filters, types, more, nav }, instagramPosts) {
+const wide = matchMedia('(min-width: 901px)');
+
+export function createWorks({ grid, filters, types, more, nav, hint }, instagramPosts) {
   const posts = [...instagramPosts.slice(0, 3), ...intimateWorks, ...instagramPosts.slice(3)];
   let region = 'todos';
   let type = '';
@@ -53,7 +55,9 @@ export function createWorks({ grid, filters, types, more, nav }, instagramPosts)
       .map(([key, label]) => `<li><button type="button" data-region="${key}" aria-pressed="${key === region}">${label}<small>${countIn(key)}</small></button></li>`)
       .join('');
 
-    const typeList = region === 'todos' ? [] : [...new Set(inRegion.flatMap((p) => p.tipos))];
+    // no computador os tipos ficam sempre abertos; no celular aparecem depois de escolher a região
+    const typeList = region === 'todos' && !wide.matches ? [] : [...new Set(inRegion.flatMap((p) => p.tipos))];
+    if (hint) hint.hidden = typeList.length > 0;
     types.hidden = !typeList.length;
     types.innerHTML = typeList.length
       ? ['', ...typeList]
@@ -101,6 +105,7 @@ export function createWorks({ grid, filters, types, more, nav }, instagramPosts)
 
   render();
   syncNav();
+  wide.addEventListener('change', render);
 
   return {
     /** Abre a grade já filtrada por uma região (usado pelo close). */

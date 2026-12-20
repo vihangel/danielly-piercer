@@ -76,6 +76,8 @@ main a,main button,main ul,main input,main label,.solid{pointer-events:auto}
 .filters button:hover{color:var(--color-text)}
 .subfilters{list-style:none;margin:18px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .subfilters[hidden]{display:none}
+.works-hint{margin:16px 0 0;font-size:var(--text-sm);color:var(--color-text-muted)}
+.works-hint[hidden]{display:none}
 .subfilters .chip{min-height:40px;padding:0 14px;font-size:14px}
 .work-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px}
 .work-card{border-radius:var(--radius);overflow:hidden;border:1px solid var(--color-line);display:flex;flex-direction:column;background:var(--color-raised)}
@@ -98,7 +100,8 @@ main a,main button,main ul,main input,main label,.solid{pointer-events:auto}
 
 /* ---------- comentários ---------- */
 .voices{background:var(--color-surface);padding-block:0 clamp(72px,10vw,140px);overflow:hidden}
-.voices h2{font-size:clamp(36px,4.4vw,56px);margin-bottom:28px}
+.voices h2{font-size:clamp(36px,4.4vw,56px)}
+.voices-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px 24px;margin-bottom:28px}
 .marquee{display:flex;gap:16px;width:max-content;animation:roll 48s linear infinite}
 .marquee:hover,.marquee.is-paused{animation-play-state:paused}
 @keyframes roll{to{transform:translateX(calc(-50% - 8px))}}
@@ -132,7 +135,11 @@ main a,main button,main ul,main input,main label,.solid{pointer-events:auto}
 .card__deco{position:absolute;right:-30px;top:-30px;width:220px;height:220px;opacity:.9}
 
 /* ---------- agenda ---------- */
-.book{background:var(--color-bg);padding-block:clamp(80px,11vw,150px) 0}
+.book{background:var(--color-bg);padding-block:clamp(80px,11vw,150px)}
+.book-map{position:relative;display:block;margin-top:clamp(32px,5vw,56px);height:clamp(260px,32vw,380px);border-radius:var(--radius-card);overflow:hidden;background:var(--mist);text-decoration:none;box-shadow:var(--shadow-soft)}
+.book-map iframe{width:100%;height:100%;border:0;display:block;pointer-events:none}
+.book-map span{position:absolute;left:16px;bottom:16px;display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:var(--radius-pill);background:var(--color-text);color:var(--color-on-dark);font-weight:600}
+.book-map:hover span{background:var(--leaf)}
 .book h2{font-size:clamp(52px,8vw,128px);line-height:.95}
 .book-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:40px;align-items:end}
 .book-info{display:grid;gap:18px}
