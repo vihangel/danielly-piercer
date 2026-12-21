@@ -13,9 +13,22 @@ function downAlong(n) {
   return d.normalize();
 }
 
-// plano da orelha esquerda (normal para fora) e o meio da concha, em coordenadas do modelo
-const EAR_NORMAL = V(-0.561, -0.098, 0.822).normalize();
+// direção de quem olha a orelha de frente (a mesma vista em que as regiões foram
+// desenhadas, ver regions.js), os eixos da tela nessa vista e o meio da concha,
+// em coordenadas do modelo
+const EAR_AXIS = V(-0.938, 0.13, 0.321).normalize();
+const EAR_RIGHT = V(0, 0, 0).crossVectors(UP, EAR_AXIS).normalize(); // para o rosto
+const EAR_UP = V(0, 0, 0).crossVectors(EAR_AXIS, EAR_RIGHT).normalize();
 const EAR_CENTER = V(-0.045, 0.828, 0.008);
+// argolas da orelha que abraçam uma borda: dir = para onde a argola sai do furo (na tela
+// da vista da orelha); tilt = inclinação em relação ao furo, para aparecer como elipse fina
+const EAR_WRAP = {
+  helix: { dir: 'out', tilt: 0.4 }, // borda de fora da hélice
+  // da concha para trás, por cima da anti-hélice e da hélice; lift traz a argola um pouco
+  // para a frente, para ela passar por cima da borda em vez de sumir atrás dela
+  conch: { dir: EAR_RIGHT.clone().negate().addScaledVector(EAR_UP, 0.15), tilt: 0.4, lift: 0.4 },
+  lobulo: { dir: EAR_UP.clone().negate(), tilt: 0.3 }, // pendurada na borda de baixo do lóbulo
+};
 
 /** Direção em que a argola atravessa o tecido: orelha de lado, septo de lado, rosto e corpo de frente. */
 function piercingAxis(point) {
@@ -43,14 +56,17 @@ function buildJewel(point, materials) {
   // a argola passa pelo tecido na direção T e abraça a borda e, levemente inclinada para aparecer
   const axis = piercingAxis(point);
   const ring = (R, tube, at, n) => {
-    if (point.id === 'helix') {
-      // hélix: a argola atravessa a borda e abraça a parte de fora, vista de lado
-      const edge = at.clone().sub(EAR_CENTER).addScaledVector(EAR_NORMAL, -at.clone().sub(EAR_CENTER).dot(EAR_NORMAL)).normalize();
-      const side = V(0, 0, 0).crossVectors(EAR_NORMAL, edge).normalize();
-      const through = EAR_NORMAL.clone().multiplyScalar(Math.cos(0.3)).addScaledVector(side, Math.sin(0.3)).normalize();
+    const wrap = EAR_WRAP[point.id];
+    if (wrap) {
+      // a argola passa pelo furo e abraça a borda mais próxima: a de fora da orelha
+      // (hélix, conch) ou a de baixo (lóbulo). O furo fica na argola, que sai para a borda.
+      const from = wrap.dir === 'out' ? at.clone().sub(EAR_CENTER) : wrap.dir.clone();
+      const edge = from.addScaledVector(EAR_AXIS, -from.dot(EAR_AXIS)).normalize();
+      const side = V(0, 0, 0).crossVectors(EAR_AXIS, edge).normalize();
+      const through = EAR_AXIS.clone().multiplyScalar(Math.cos(wrap.tilt)).addScaledVector(side, Math.sin(wrap.tilt)).normalize();
       const normal = V(0, 0, 0).crossVectors(edge, through).normalize();
       const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(edge, through, normal));
-      return add(new THREE.TorusGeometry(R, tube, 12, 48), at.clone().addScaledVector(edge, R * 0.05), q);
+      return add(new THREE.TorusGeometry(R, tube, 12, 48), at.clone().addScaledVector(edge, R * 0.92).addScaledVector(through, R * (wrap.lift || 0)), q);
     }
     let edge = n.clone().addScaledVector(axis, -n.dot(axis));
     if (edge.lengthSq() < 0.06) edge = V(0, 1, 0).addScaledVector(axis, -axis.y);
