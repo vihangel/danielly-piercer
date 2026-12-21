@@ -57,7 +57,8 @@ export function initIntimateCards(grid) {
   });
 }
 
-const bodyGrid = document.querySelector('[data-body-works]');
+// no Node (scripts/trabalhos.mjs) não há página: só os cartões são usados
+const bodyGrid = typeof document === 'undefined' ? null : document.querySelector('[data-body-works]');
 if (bodyGrid) {
   bodyGrid.insertAdjacentHTML('beforeend', intimateWorks.map(intimateCard).join(''));
   initIntimateCards(bodyGrid);
@@ -66,3 +67,7 @@ if (bodyGrid) {
     document.getElementById(targetId)?.scrollIntoView();
   }
 }
+
+// páginas de trabalhos: os cartões já vêm escritos no HTML
+const prerendered = typeof document === 'undefined' ? null : document.querySelector('[data-intimate-works]');
+if (prerendered) initIntimateCards(prerendered);

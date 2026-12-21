@@ -41,4 +41,5 @@ export const MODELS = {
 export const DRACO_DECODER = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/';
 
 /** Quantos trabalhos aparecem antes do botão "Ver mais". */
-export const WORKS_PAGE_SIZE = 6;
+/** Quantos trabalhos a página inicial mostra por região ou tipo; o resto fica em trabalhos/<região>/. */
+export const WORKS_SHOWN = 4;

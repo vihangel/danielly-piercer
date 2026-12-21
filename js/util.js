@@ -62,3 +62,6 @@ export function centerOf(element) {
   const rect = element.getBoundingClientRect();
   return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 }
+
+/** Texto → âncora de URL sem acento ("Forward hélix" → "forward-helix"). */
+export const workSlug = (text) => String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

@@ -69,14 +69,16 @@ main a,main button,main ul,main input,main label,.solid{pointer-events:auto}
 .works-side{position:sticky;top:110px}
 .works-side>p{color:var(--color-text-muted);margin:16px 0 28px}
 .filters{list-style:none;margin:0;padding:0;border-top:1px solid var(--color-line)}
-.filters button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;min-height:54px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--color-line);
+.filters>li>button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;min-height:54px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--color-line);
   font:400 26px/1 var(--font-display);font-variation-settings:"SOFT" 100;color:var(--color-text-muted);transition:color .2s,padding .3s}
-.filters button small{font:600 var(--text-sm)/1 var(--font-body);color:var(--color-text-muted)}
-.filters button[aria-pressed="true"]{color:var(--color-text);font-style:italic;padding-left:14px}
-.filters button:hover{color:var(--color-text)}
+.filters>li>button small{font:600 var(--text-sm)/1 var(--font-body);color:var(--color-text-muted)}
+.filters>li>button[aria-pressed="true"]{color:var(--color-text);font-style:italic;padding-left:14px}
+.filters>li>button:hover{color:var(--color-text)}
 .subfilters{list-style:none;margin:18px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .subfilters[hidden]{display:none}
 .subfilters .chip{min-height:40px;padding:0 14px;font-size:14px}
+/* os tipos abrem logo abaixo da região escolhida */
+.filters .subfilters{margin:14px 0 18px}
 .work-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px}
 .work-card{border-radius:var(--radius);overflow:hidden;border:1px solid var(--color-line);display:flex;flex-direction:column;background:var(--color-raised)}
 .work-card[hidden]{display:none}
@@ -89,7 +91,8 @@ main a,main button,main ul,main input,main label,.solid{pointer-events:auto}
 .work-card__link small{color:var(--color-text-muted);font-weight:500}
 .work-card__link:hover{background:var(--color-hover)}
 .works-more{margin-top:18px}
-.works-more[hidden]{display:none}
+.works-more:empty{display:none}
+.works-more small{color:var(--color-text-muted);font-weight:600}
 .work-card{position:relative}
 .work-card__tap{display:none;background:transparent}
 .work-nav{display:none}
@@ -176,9 +179,13 @@ main a,main button,main ul,main input,main label,.solid{pointer-events:auto}
   .subfilters{flex-wrap:nowrap;overflow-x:auto;margin-inline:-24px;padding:0 24px 4px;scrollbar-width:none;overscroll-behavior-x:contain}
   .subfilters::-webkit-scrollbar{display:none}
   .subfilters li{flex:none}
-  .filters button{width:auto;min-height:var(--tap);padding:0 16px;border:1px solid var(--color-line-strong);border-radius:var(--radius-pill);font-size:18px}
-  .filters button small{display:none}
-  .filters button[aria-pressed="true"]{padding-left:16px;background:var(--color-text);color:var(--color-on-dark)}
+  /* celular: regiões em pílulas numa linha; os tipos ocupam a linha de baixo inteira */
+  .filters li.is-open{display:contents}
+  .filters .subfilters{order:9;flex:0 0 calc(100% + 48px);margin:6px -24px 0}
+  .works-more .btn{width:100%}
+  .filters>li>button{width:auto;min-height:var(--tap);padding:0 16px;border:1px solid var(--color-line-strong);border-radius:var(--radius-pill);font-size:18px}
+  .filters>li>button small{display:none}
+  .filters>li>button[aria-pressed="true"]{padding-left:16px;background:var(--color-text);color:var(--color-on-dark)}
 }
 
 /* ---------- celulares (até 640px) ---------- */

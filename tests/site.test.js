@@ -55,8 +55,9 @@ test('toda pasta com página entra na montagem, e o sitemap só tem páginas que
   assert.deepEqual(listed.sort(), [...pages].sort());
 });
 
-test('páginas de serviço só mostram posts de data/trabalhos.json', () => {
-  const known = new Set(JSON.parse(read('data/trabalhos.json')).map((w) => w.post));
+test('páginas de serviço só mostram posts de data/trabalhos.json (e o mapa das perfurações)', async () => {
+  const { MAP_POST } = await import('../js/config.js');
+  const known = new Set([MAP_POST, ...JSON.parse(read('data/trabalhos.json')).map((w) => w.post)]);
   for (const page of pages.filter((p) => p !== 'index.html')) {
     for (const [, code] of read(page).matchAll(/data-embed="https:\/\/www\.instagram\.com\/p\/([^/]+)\/embed\/"/g)) assert.ok(known.has(code), `${page}: ${code}`);
   }
@@ -95,4 +96,13 @@ test('a montagem junta o CSS de cada página num arquivo e não deixa as fontes 
     assert.ok(css.includes('--color-text') && !css.includes('/*'));
     assert.match(deferFonts(source), /media="print" onload="this\.media='all'"><noscript><link rel="stylesheet" href="https:\/\/fonts/);
   }
+});
+
+test('as páginas de trabalhos estão em dia com data/trabalhos.json (senão rode node scripts/trabalhos.mjs)', async () => {
+  const { worksPages } = await import('../scripts/trabalhos.mjs');
+  const pages = worksPages(JSON.parse(read('data/trabalhos.json')));
+  for (const [path, html] of Object.entries(pages)) assert.equal(read(path), html, path);
+  assert.ok(pages['trabalhos/orelha/index.html'].includes('id="mapa"'));
+  assert.ok(pages['trabalhos/rosto/index.html'].includes('id="labret"'));
+  assert.ok(pages['trabalhos/corpo/index.html'].includes('data-gallery="mamilo"'));
 });

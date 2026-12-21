@@ -1,10 +1,12 @@
-// Grade de trabalhos do Instagram: filtro por região e por tipo, páginas de
-// WORKS_PAGE_SIZE posts e iframes criados só quando o quadro aparece.
+// Grade de trabalhos do Instagram na página inicial: filtro por região e por tipo.
+// Mostra só uma amostra (WORKS_SHOWN por filtro, variando os tipos); o resto fica
+// nas páginas trabalhos/<região>/, com uma seção por tipo.
 //
 // Os cartões são criados uma vez e só escondidos ou mostrados. Assim um post que
-// já carregou não recarrega ao trocar de filtro.
-import { REGIONS, WORKS_PAGE_SIZE } from '../config.js';
-import { escapeHtml, igUrl, igEmbedUrl } from '../util.js';
+// já carregou não recarrega ao trocar de filtro. Os iframes só nascem quando o
+// quadro aparece.
+import { REGIONS, WORKS_SHOWN } from '../config.js';
+import { escapeHtml, igUrl, igEmbedUrl, workSlug } from '../util.js';
 import { lazyEmbed } from './embeds.js';
 import { initIntimateCards, intimateCard, intimateWorks } from './intimate-gallery.js';
 
@@ -17,6 +19,25 @@ function cardHtml(post) {
   </article>`;
 }
 
+const REGION_IN = { orelha: 'na orelha', rosto: 'no rosto', corpo: 'no corpo' };
+
+/** Até `count` posts, um de cada tipo por vez, para a amostra não repetir o mesmo furo. */
+export function pickVaried(list, count) {
+  const groups = new Map();
+  for (const post of list) {
+    const key = post.tipos[0];
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(post);
+  }
+  const picked = [];
+  for (let round = 0; picked.length < Math.min(count, list.length); round++) {
+    for (const group of groups.values()) {
+      if (group[round] && picked.length < count) picked.push(group[round]);
+    }
+  }
+  return picked;
+}
+
 export function createWorks({ grid, filters, types, more, nav }, instagramPosts) {
   // uma foto de mamilo e a de vulva aparecem cedo; as outras de mamilo vão para o fim
   const [firstNipple, ...moreNipples] = intimateWorks.filter((w) => w.gallery === 'mamilo');
@@ -24,7 +45,6 @@ export function createWorks({ grid, filters, types, more, nav }, instagramPosts)
   const posts = [...instagramPosts.slice(0, 3), firstNipple, ...others, ...instagramPosts.slice(3), ...moreNipples];
   let region = 'todos';
   let type = '';
-  let limit = WORKS_PAGE_SIZE;
 
   grid.innerHTML = posts.map(cardHtml).join('');
   const cards = [...grid.children];
@@ -33,9 +53,20 @@ export function createWorks({ grid, filters, types, more, nav }, instagramPosts)
   const countIn = (key) => (key === 'todos' ? posts.length : posts.filter((p) => p.regiao === key).length);
 
   function render() {
+    // guarda a rolagem da linha de tipos (antes de refazer a lista) para a tag tocada não sair da tela
+    const typesScroll = types.dataset.for === region ? types.scrollLeft : 0;
     const inRegion = posts.filter((p) => region === 'todos' || p.regiao === region);
     const matching = inRegion.filter((p) => !type || p.tipos.includes(type));
-    const visible = new Set(matching.slice(0, limit).map((p) => p.post));
+    const byRegion = (key) => posts.filter((p) => p.regiao === key);
+    let shown;
+    if (type) shown = matching.slice(0, WORKS_SHOWN);
+    else if (region !== 'todos') shown = pickVaried(inRegion, WORKS_SHOWN);
+    else {
+      // em "Tudo", dois de cada região, intercalados
+      const samples = Object.keys(REGIONS).map((key) => pickVaried(byRegion(key), 2));
+      shown = [0, 1].flatMap((i) => samples.map((sample) => sample[i])).filter(Boolean);
+    }
+    const visible = new Set(shown.map((p) => p.post));
 
     for (const card of cards) {
       const show = visible.has(card.dataset.post);
@@ -47,19 +78,27 @@ export function createWorks({ grid, filters, types, more, nav }, instagramPosts)
     }
 
     grid.scrollLeft = 0;
-    const remaining = matching.length - limit;
-    more.hidden = remaining <= 0;
-    more.textContent = `Ver mais trabalhos (${remaining})`;
     requestAnimationFrame(() => syncNav?.());
+
+    // links para as páginas de trabalhos, onde estão todos os posts
+    const link = (key, hash, text, count) =>
+      `<a class="btn btn--light" href="trabalhos/${key}/${hash}">${escapeHtml(text)} <small>${count}</small></a>`;
+    const target = region !== 'todos' ? region : matching[0]?.regiao;
+    if (type && target) {
+      more.innerHTML = link(target, `#${workSlug(type)}`, `Ver todos de ${type}`, matching.length)
+        + link(target, '', `Todos os trabalhos ${REGION_IN[target]}`, byRegion(target).length);
+    } else if (region !== 'todos') {
+      more.innerHTML = link(region, '', `Ver todos os trabalhos ${REGION_IN[region]}`, inRegion.length);
+    } else {
+      more.innerHTML = Object.keys(REGIONS).map((key) => link(key, '', `Trabalhos ${REGION_IN[key]}`, byRegion(key).length)).join('');
+    }
 
     filters.innerHTML = [['todos', 'Tudo'], ...Object.entries(REGIONS)]
       .map(([key, label]) => `<li><button type="button" data-region="${key}" aria-pressed="${key === region}">${label}<small>${countIn(key)}</small></button></li>`)
       .join('');
 
-    // os tipos ficam sempre abertos; no celular viram uma linha que rola para o lado
+    // os tipos abrem logo abaixo da região escolhida; no celular viram uma linha que rola para o lado
     const typeList = [...new Set(inRegion.flatMap((p) => p.tipos))];
-    // guarda a rolagem da linha de tipos para a tag tocada não sair da tela
-    const typesScroll = types.dataset.for === region ? types.scrollLeft : 0;
     types.dataset.for = region;
     types.hidden = !typeList.length;
     types.innerHTML = typeList.length
@@ -67,6 +106,9 @@ export function createWorks({ grid, filters, types, more, nav }, instagramPosts)
           .map((t) => `<li><button type="button" class="chip" data-type="${escapeHtml(t)}" aria-pressed="${t === type}">${t ? escapeHtml(t) : 'Todas'}<small>${inRegion.filter((p) => !t || p.tipos.includes(t)).length}</small></button></li>`)
           .join('')
       : '';
+    const open = filters.querySelector(`[data-region="${region}"]`).parentElement;
+    open.classList.add('is-open');
+    open.append(types);
     types.scrollLeft = typesScroll;
   }
 
@@ -75,18 +117,12 @@ export function createWorks({ grid, filters, types, more, nav }, instagramPosts)
     if (!button) return;
     region = button.dataset.region;
     type = '';
-    limit = WORKS_PAGE_SIZE;
     render();
   });
   types.addEventListener('click', (event) => {
     const button = event.target.closest('[data-type]');
     if (!button) return;
     type = button.dataset.type;
-    limit = WORKS_PAGE_SIZE;
-    render();
-  });
-  more.addEventListener('click', () => {
-    limit += WORKS_PAGE_SIZE;
     render();
   });
 
@@ -115,7 +151,6 @@ export function createWorks({ grid, filters, types, more, nav }, instagramPosts)
     showRegion(key) {
       region = REGIONS[key] ? key : 'todos';
       type = '';
-      limit = WORKS_PAGE_SIZE;
       render();
     },
   };

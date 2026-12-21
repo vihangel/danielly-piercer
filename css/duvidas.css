@@ -100,8 +100,22 @@
 .doc__works--one .wrap{max-width:860px}
 .doc__works .work-grid--one{grid-template-columns:minmax(0,400px)}
 .doc__works .works-profile{color:var(--color-text);align-items:center;min-height:48px;margin-top:12px}
+.works-links{align-items:center;margin-top:18px}
+.works-links .works-profile{margin-top:0}
+/* páginas de trabalhos: atalhos para cada tipo e uma seção por tipo */
+.doc__body--types{padding-block:20px}
+.work-types ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.doc__works--type{padding-block:clamp(32px,4vw,56px)}
+.doc__works--type+.doc__works--type{padding-top:0}
+.doc__works h2 small{margin-left:6px;font:600 var(--text-sm)/1 var(--font-body);color:var(--color-text-muted);vertical-align:middle}
+.work-type__note{margin:-10px 0 18px;color:var(--color-text-muted)}
+.doc__works--end{padding-block:0 clamp(32px,4vw,56px)}
 @media (max-width:640px){
   .points{grid-template-columns:minmax(0,1fr)}
   .doc__actions .btn{width:100%}
   .doc__works .work-grid--one .work-card{flex-basis:100%}
+  .work-types ul{flex-wrap:nowrap;overflow-x:auto;margin-inline:-24px;padding:0 24px 4px;scrollbar-width:none}
+  .work-types ul::-webkit-scrollbar{display:none}
+  .work-types li{flex:none}
+  .works-links .btn{width:100%}
 }

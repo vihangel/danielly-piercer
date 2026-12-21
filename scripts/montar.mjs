@@ -8,7 +8,7 @@ import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } f
 import { pathToFileURL } from 'node:url';
 
 /** Pastas com páginas HTML. Pasta nova entra aqui; `npm test` acusa a que faltar. */
-export const PAGE_DIRS = ['duvidas', 'piercing-orelha', 'piercing-nariz', 'piercing-septo', 'piercing-corpo', 'joias', 'cursos'];
+export const PAGE_DIRS = ['duvidas', 'piercing-orelha', 'piercing-nariz', 'piercing-septo', 'piercing-corpo', 'trabalhos', 'joias', 'cursos'];
 /** Todas as páginas do site, a partir da raiz do projeto. */
 export const listPages = (root = '.') => ['index.html', ...PAGE_DIRS.flatMap((dir) =>
   readdirSync(`${root}/${dir}`, { recursive: true }).filter((f) => f.endsWith('.html')).map((f) => `${dir}/${f}`))];
