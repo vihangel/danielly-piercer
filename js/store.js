@@ -3,7 +3,8 @@
 // Formato interno de um ponto:
 // { id, name, region, description, jewel, metal, size, post, image, area, positions: [[x, y, z, nx, ny, nz], ...] }
 // area = região possível do furo, tracejada na escultura quando o ponto é destacado:
-//   uma lista de [x, y, z] com o contorno sobre a pele, ou true para contornar só os furos.
+//   uma lista de [x, y, z] com o contorno sobre a pele, uma lista de contornos (um por
+//   lado, ex.: angel fangs e mamilos), ou true para contornar só os furos.
 // As posições estão em coordenadas do modelo 3D (a escultura tem 1 unidade de altura).
 import { REGIONS, JEWELS, METALS } from './config.js';
 import { clamp, igCode } from './util.js';
@@ -17,12 +18,22 @@ let index = new Map();
 const round = (value) => Math.round(value * 1e5) / 1e5;
 
 /** Converte e valida o JSON de data/pontos.json (chaves em português). */
-/** Contorno da região: [[x, y, z], ...] com pelo menos 3 cantos, true, ou nada. */
+/** Um contorno válido: [[x, y, z], ...] com pelo menos 3 cantos, ou null. */
+function readOutline(value) {
+  if (!Array.isArray(value)) return null;
+  const outline = value.filter((p) => Array.isArray(p) && p.length === 3 && p.every(isFiniteNumber)).map((p) => p.slice());
+  return outline.length >= 3 ? outline : null;
+}
+
+/** Região: um contorno, vários contornos, true, ou nada (false). */
 function readArea(value) {
   if (value === true) return true;
-  if (!Array.isArray(value)) return false;
-  const outline = value.filter((p) => Array.isArray(p) && p.length === 3 && p.every(isFiniteNumber)).map((p) => p.slice());
-  return outline.length >= 3 ? outline : false;
+  if (!Array.isArray(value) || !value.length) return false;
+  if (Array.isArray(value[0]?.[0])) {
+    const outlines = value.map(readOutline).filter(Boolean);
+    return outlines.length ? outlines : false;
+  }
+  return readOutline(value) || false;
 }
 
 export function fromJson(list) {

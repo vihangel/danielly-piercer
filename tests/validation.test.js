@@ -93,3 +93,15 @@ test('fromJson/toJson preservam a foto e descartam caminho inválido', async () 
   assert.equal(out[0].imagem, 'assets/img/pontos/a-1.webp');
   assert.equal('imagem' in out[1], false);
 });
+
+test('a região de um ponto aceita um contorno, vários contornos ou true', async () => {
+  const { fromJson, toJson } = await import('../js/store.js');
+  const base = { id: 'x', nome: 'X', regiao: 'rosto', descricao: '', joia: 'ponto', metal: 'ouro', tamanho: 1, post: '', posicoes: [] };
+  const tri = [[0, 0, 0], [1, 0, 0], [0, 1, 0]];
+  const [one, many, flag, bad] = fromJson([{ ...base, area: tri }, { ...base, id: 'y', area: [tri, tri] }, { ...base, id: 'z', area: true }, { ...base, id: 'w', area: [[0, 0]] }]);
+  assert.deepEqual(one.area, tri);
+  assert.equal(many.area.length, 2);
+  assert.equal(flag.area, true);
+  assert.equal(bad.area, false);
+  assert.deepEqual(toJson([one])[0].area, tri);
+});

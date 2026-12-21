@@ -95,13 +95,15 @@ export function createHotspots(layer) {
         const button = makeButton(layer, point, false);
         const extras = marks.map((mark) => ({ mark, button: makeButton(layer, point, true), on: false }));
         let area = null;
-        const outline = Array.isArray(point.area) ? point.area.map(([x, y, z]) => new THREE.Vector3(x, y, z)) : null;
+        // um contorno ou vários (um por lado); cada canto vira um ponto 3D
+        const outlines = !Array.isArray(point.area) ? null
+          : (Array.isArray(point.area[0][0]) ? point.area : [point.area]).map((o) => o.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
         if (point.area && anchor) {
           area = document.createElementNS(SVG, 'path');
           area.setAttribute('class', 'hot-area');
           areas.append(area);
         }
-        const item = { point, anchor, button, extras, area, outline, on: false, hi: false, hover: false, selected: false };
+        const item = { point, anchor, button, extras, area, outlines, on: false, hi: false, hover: false, selected: false };
         // passar o mouse num furo acende todos os furos do mesmo ponto
         for (const el of [button, ...extras.map((e) => e.button)]) {
           el.addEventListener('pointerenter', () => { item.hover = true; paint(item); });
@@ -174,13 +176,13 @@ export function createHotspots(layer) {
       item.area.setAttribute('d', '');
       return;
     }
-    if (item.outline) {
+    if (item.outlines) {
       const matrix = item.anchor.parent.matrixWorld;
-      const ring = item.outline.map((p) => {
+      const paths = item.outlines.map((outline) => smoothPath(outline.map((p) => {
         world.copy(p).applyMatrix4(matrix).project(camera);
         return [(world.x * 0.5 + 0.5) * width, (-world.y * 0.5 + 0.5) * height];
-      });
-      item.area.setAttribute('d', smoothPath(ring));
+      })));
+      item.area.setAttribute('d', paths.join(''));
       return;
     }
     // raio em pixels: projeta um deslocamento lateral do tamanho de AREA_RADIUS
