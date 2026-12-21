@@ -14,9 +14,6 @@
 .hot--extra::before{inset:9px}
 .hot--extra::after{display:none}
 /* região possível de um ponto (ex.: lóbulo), tracejada ao destacar */
-.hot-areas{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-.hot-area{fill:rgba(150,28,24,.24);stroke:#7d1812;stroke-width:2.5;stroke-dasharray:6 5;stroke-linejoin:round;opacity:0;transition:opacity .25s}
-.hot-area.is-lit{opacity:1}
 /* com um ponto em destaque, os outros furos ficam apagados */
 .hotspots.has-focus .hot.is-on:not(.is-focus){opacity:.25}
 @media (pointer:coarse){.hot::after{animation:none;opacity:.6}}

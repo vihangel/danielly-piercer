@@ -4,10 +4,9 @@
 // 3. Escultura 3D: three.js e o modelo só baixam quando o navegador fica livre.
 // 4. Posts do Instagram: o que está perto da tela carrega primeiro; depois da
 //    escultura, os outros vão carregando em segundo plano, um por vez.
-// 5. Editor: só baixa se alguém abrir #editar.
 import { DATA } from './config.js';
 import { byId, centerOf, fetchJson, isLowPower, whatsappUrl, whenIdle } from './util.js';
-import { fromJson, initPoints, onPointsChange } from './store.js';
+import { fromJson, initPoints } from './store.js';
 import { initScroll } from './ui/scroll.js';
 import { initEmbeds, startBackgroundEmbeds } from './ui/embeds.js';
 import { renderPointLists, initPointHover } from './ui/point-lists.js';
@@ -34,7 +33,6 @@ const [pointsJson, worksJson, voicesJson] = await Promise.all([
 
 initPoints(fromJson(pointsJson));
 renderPointLists();
-onPointsChange(renderPointLists);
 
 createWorks({
   grid: byId('works-grid'),
@@ -48,14 +46,12 @@ renderVoices(byId('voices'), voicesJson);
 
 const detail = createDetail({ works: worksJson });
 
-// clique num piercing (lista, ponto na escultura ou a própria joia) abre o close;
-// com o editor aberto, o mesmo clique seleciona o ponto
+// clique num piercing (lista, ponto na escultura ou a própria joia) abre o close
 const openDetail = (id, origin) => detail.open(id, origin);
-let handlePoint = openDetail;
 document.addEventListener('click', (event) => {
   const button = event.target.closest('[data-point]');
   if (!button || button.closest('#detail')) return;
-  handlePoint(button.dataset.point, centerOf(button));
+  openDetail(button.dataset.point, centerOf(button));
 });
 
 // ---------- medição (abra o site com ?perf para ver os tempos no console) ----------
@@ -93,14 +89,13 @@ const scene = new Promise((resolve) => {
         loader,
         hotspotLayer: byId('hotspots'),
         lowPower: isLowPower(),
-        onPointClick: (id, origin) => handlePoint(id, origin),
+        onPointClick: openDetail,
       }));
     } catch (error) {
       // sem WebGL ou sem rede para o three.js: a página segue sem a escultura
       console.warn('Escultura indisponível:', error);
       canvas.remove();
       loader.hidden = true;
-      document.querySelector('.edit-link')?.remove();
       resolve(null);
     }
   });
@@ -109,18 +104,3 @@ const scene = new Promise((resolve) => {
 // posts em segundo plano só depois da escultura, para não disputar a rede com ela
 scene.then(() => setTimeout(startBackgroundEmbeds, 1500));
 
-// ---------- editor (#editar) ----------
-let editor = null;
-async function syncEditor() {
-  if (location.hash !== '#editar') { editor?.close(); return; }
-  const sceneApi = await scene;
-  if (!sceneApi || location.hash !== '#editar') return;
-  if (!editor) {
-    const { createEditor } = await import('./editor/editor.js');
-    if (location.hash !== '#editar') return;
-    editor ??= createEditor({ scene: sceneApi, setPointHandler: (fn) => { handlePoint = fn || openDetail; } });
-  }
-  editor.open();
-}
-addEventListener('hashchange', syncEditor);
-syncEditor();

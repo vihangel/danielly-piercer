@@ -36,7 +36,7 @@ export function usablePositions(point) {
 }
 
 /**
- * Problemas de um ponto, em português, prontos para mostrar no editor.
+ * Problemas de um ponto, em português (os testes conferem data/pontos.json com isto).
  * Ponto sem nenhuma posição é permitido: aparece só nas listas, sem joia na escultura.
  */
 export function validatePoint(point) {

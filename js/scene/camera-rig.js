@@ -1,4 +1,4 @@
-// Para onde a câmera olha em cada seção, e a órbita livre do editor.
+// Para onde a câmera olha em cada seção.
 import * as THREE from 'three';
 import { clamp } from '../util.js';
 
@@ -17,7 +17,6 @@ export const KEYFRAMES = [
   { p: V(0.3, 0.3, 4.6), t: V(0.02, 0.22, 0.56), s: -0.4 },
 ];
 
-export const FOCUS = { tudo: 0, orelha: 2, rosto: 3, corpo: 4 };
 
 const up = V(0, 1, 0);
 const right = V(0, 0, 0);
@@ -47,22 +46,3 @@ export function scrollGoal({ segment, ease }, aspect, narrow, outPos, outTarget)
   }
 }
 
-/** Órbita do editor a partir de uma parada (zoom > 1 afasta). */
-export function orbitFromKeyframe(keyframe, zoom = 1) {
-  const v = keyframe.p.clone().sub(keyframe.t);
-  const length = v.length();
-  return {
-    target: keyframe.t.clone(),
-    distance: length * zoom,
-    theta: Math.atan2(v.x, v.z),
-    phi: Math.asin(clamp(v.y / length, -1, 1)),
-  };
-}
-
-export function orbitGoal(orbit, outPos, outTarget) {
-  outTarget.copy(orbit.target);
-  outPos
-    .set(Math.cos(orbit.phi) * Math.sin(orbit.theta), Math.sin(orbit.phi), Math.cos(orbit.phi) * Math.cos(orbit.theta))
-    .multiplyScalar(orbit.distance)
-    .add(orbit.target);
-}

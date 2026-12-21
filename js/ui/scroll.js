@@ -106,7 +106,7 @@ function initPointerSnap() {
     snapping = false;
     if (!userScrolled) return;
     userScrolled = false;
-    if (document.body.classList.contains('is-editing') || document.documentElement.style.overflow === 'hidden') return;
+    if (document.documentElement.style.overflow === 'hidden') return;
     if (scrollY > worksTop - innerHeight * 0.9) return;
     const y = scrollY + innerHeight * 0.35;
     let i = 0;

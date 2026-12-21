@@ -2,7 +2,7 @@
 // tocou; no celular abre com fade (ver css/overlays.css).
 // O botão principal leva à seção daquele furo na página trabalhos/<região>/.
 import { REGIONS, REGION_POST, MAP_POST, INSTAGRAM } from '../config.js';
-import { getPoint, imageSrc } from '../store.js';
+import { getPoint } from '../store.js';
 import { byId, igUrl, igEmbedUrl, whatsappUrl, prefersReducedMotion } from '../util.js';
 import { worksLink } from '../works-link.js';
 import { setEmbed, clearEmbed } from './embeds.js';
@@ -34,7 +34,7 @@ export function createDetail({ works = [] }) {
     media.classList.toggle('no-embed', !code);
     photo.hidden = !point.image;
     if (point.image) {
-      photo.src = imageSrc(point.image);
+      photo.src = point.image;
       photo.alt = `Piercing ${point.name}, trabalho da Dani`;
     } else {
       photo.removeAttribute('src');

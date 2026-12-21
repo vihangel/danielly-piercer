@@ -66,7 +66,7 @@ test('páginas de serviço só mostram posts de data/trabalhos.json (e o mapa da
 test('links internos e âncoras das páginas existem', () => {
   for (const page of pages) {
     for (const [, href] of read(page).matchAll(/(?:href|src)="([^"]+)"/g)) {
-      if (/^(https?:|#editar)/.test(href)) continue;
+      if (/^https?:/.test(href)) continue;
       const target = new URL(href.replace(/\?[^#]*/, ''), new URL(page, 'file:///'));
       const path = target.pathname.slice(1).replace(/(^|\/)$/, '$1index.html');
       assert.ok(existsSync(new URL(path, root)), `${page}: ${href}`);

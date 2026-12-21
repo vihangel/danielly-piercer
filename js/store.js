@@ -1,18 +1,16 @@
-// Estado dos pontos de piercing. Quem precisa reagir a mudanças assina onPointsChange.
+// Pontos de piercing, lidos uma vez de data/pontos.json.
 //
 // Formato interno de um ponto:
 // { id, name, region, description, jewel, metal, size, post, image, area, positions: [[x, y, z, nx, ny, nz], ...] }
 // area = região possível do furo, tracejada na escultura quando o ponto é destacado:
-//   uma lista de [x, y, z] com o contorno sobre a pele, uma lista de contornos (um por
-//   lado, ex.: angel fangs e mamilos), ou true para contornar só os furos.
+//   uma lista de [x, y, z] com o contorno sobre a pele, ou uma lista de contornos (um por
+//   lado, ex.: angel fangs e mamilos). Pintada direto na pele (js/scene/regions.js).
 // As posições estão em coordenadas do modelo 3D (a escultura tem 1 unidade de altura).
 import { REGIONS, JEWELS, METALS } from './config.js';
 import { clamp, igCode } from './util.js';
 import { isFiniteNumber, isValidPosition, isValidImagePath, MAX_POSITIONS } from './validation.js';
 
-const events = new EventTarget();
 let points = [];
-let defaults = [];
 let index = new Map();
 
 const round = (value) => Math.round(value * 1e5) / 1e5;
@@ -25,9 +23,8 @@ function readOutline(value) {
   return outline.length >= 3 ? outline : null;
 }
 
-/** Região: um contorno, vários contornos, true, ou nada (false). */
+/** Região: um contorno, vários contornos, ou nada (false). */
 function readArea(value) {
-  if (value === true) return true;
   if (!Array.isArray(value) || !value.length) return false;
   if (Array.isArray(value[0]?.[0])) {
     const outlines = value.map(readOutline).filter(Boolean);
@@ -86,36 +83,10 @@ export function toJson(list) {
   }));
 }
 
-// Fotos escolhidas no editor que ainda não estão no repositório: caminho → data URL.
-const pendingImages = new Map();
-export const setPendingImage = (path, dataUrl) => pendingImages.set(path, dataUrl);
-export const getPendingImages = () => pendingImages;
-/** Endereço para exibir uma foto: a prévia local se ainda não foi publicada. */
-export const imageSrc = (path) => pendingImages.get(path) || path;
-
-export const clonePoints = (list) => list.map((p) => ({ ...p, positions: p.positions.map((a) => a.slice()) }));
-
 export const getPoints = () => points;
 export const getPoint = (id) => index.get(id);
 
 export function initPoints(list) {
-  defaults = clonePoints(list);
-  setPoints(list);
-}
-
-export const defaultPoints = () => clonePoints(defaults);
-
-export function setPoints(list) {
   points = list;
   index = new Map(list.map((p) => [p.id, p]));
-  notifyChange();
-}
-
-/** Avisa os assinantes depois de editar um ponto no lugar (usado pelo editor). */
-export function notifyChange() {
-  events.dispatchEvent(new Event('change'));
-}
-
-export function onPointsChange(fn) {
-  events.addEventListener('change', fn);
 }

@@ -8,14 +8,15 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MODELS, DRACO_DECODER } from '../config.js';
-import { clamp, hasGpu, prefersReducedMotion } from '../util.js';
-import { getPoints, onPointsChange } from '../store.js';
+import { hasGpu, prefersReducedMotion } from '../util.js';
+import { getPoints } from '../store.js';
 import { stageState, stageSection, sceneInView, onStageChange, scrollToStage } from '../ui/scroll.js';
 import { sceneColors } from './theme.js';
 import { createClayMaterial } from './clay.js';
+import { regionUniforms } from './regions.js';
 import { createJewelry } from './jewelry.js';
 import { createHotspots } from './hotspots.js';
-import { KEYFRAMES, FOCUS, scrollGoal, orbitFromKeyframe, orbitGoal } from './camera-rig.js';
+import { KEYFRAMES, scrollGoal } from './camera-rig.js';
 
 /** Ambiente de estúdio usado nos reflexos do metal e no brilho do barro. */
 function studioEnvironment(renderer) {
@@ -101,15 +102,11 @@ export async function startScene({ canvas, hotspotLayer, loader, lowPower, onPoi
   let drawnAt = 0;
   let slowFrames = 0;
   let loaded = false;
-  let editing = false;
   let region = '';
   let rotation = 0;
   let rotationGoal = 0;
   let press = null;
-  let orbitDrag = null;
-  let surfaceClick = null;
   const meshes = [];
-  const orbit = orbitFromKeyframe(KEYFRAMES[0]);
   const cameraPos = KEYFRAMES[0].p.clone();
   const cameraTarget = KEYFRAMES[0].t.clone();
   const goalPos = new THREE.Vector3();
@@ -118,14 +115,23 @@ export async function startScene({ canvas, hotspotLayer, loader, lowPower, onPoi
 
   // ---------- joias e pontos ----------
   const jewelry = createJewelry(model, materials);
-  const hotspots = createHotspots(hotspotLayer);
+  // região possível do ponto em destaque, pintada na pele (sem placa de vídeo, só os pontos)
+  let focusPoint = null;
+  let toMesh = null; // espaço dos pontos → espaço da malha, conhecido depois de carregar
+  function paintRegion() {
+    const data = focusPoint && toMesh ? regionUniforms(focusPoint) : null;
+    materials.clay.userData.setRegion?.(data, toMesh);
+    invalidate();
+  }
+  const hotspots = createHotspots(hotspotLayer, {
+    onFocus(point) { focusPoint = point; paintRegion(); },
+  });
   function rebuildJewelry() {
     hotspots.rebuild(jewelry.rebuild(getPoints()));
     hotspots.setRegion(region);
     invalidate();
   }
   rebuildJewelry();
-  onPointsChange(rebuildJewelry);
   document.addEventListener('point:hover', (event) => hotspots.highlight(event.detail));
 
   // ---------- modelo ----------
@@ -142,6 +148,11 @@ export async function startScene({ canvas, hotspotLayer, loader, lowPower, onPoi
         meshes.push(o);
       });
       model.add(gltf.scene);
+      model.updateMatrixWorld(true);
+      if (meshes[0]) {
+        toMesh = new THREE.Matrix4().copy(meshes[0].matrixWorld).invert().multiply(model.matrixWorld);
+        paintRegion();
+      }
       loaded = true;
       clearTimeout(loaderDelay);
       loader.hidden = true;
@@ -160,20 +171,13 @@ export async function startScene({ canvas, hotspotLayer, loader, lowPower, onPoi
   );
 
   // ---------- tamanho e câmera ----------
-  function applyViewOffset() {
-    // no editor, o painel cobre parte da tela: desloca a imagem para o lado livre
-    if (editing && width > 760) camera.setViewOffset(width, height, 190, 0, width, height);
-    else if (editing) camera.setViewOffset(width, height, 0, height * 0.24, width, height);
-    else camera.clearViewOffset();
-    camera.updateProjectionMatrix();
-  }
   function resize() {
     width = innerWidth;
     height = innerHeight;
     narrow = width <= 900;
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
-    applyViewOffset();
+    camera.updateProjectionMatrix();
     invalidate();
   }
   addEventListener('resize', resize);
@@ -203,10 +207,10 @@ export async function startScene({ canvas, hotspotLayer, loader, lowPower, onPoi
     while (object && !object.userData.pointId) object = object.parent;
     return object ? object.userData.pointId : null;
   }
-  const overInterface = (event) => event.target.closest('a,button,input,select,textarea,.solid,.detail,.editor');
+  const overInterface = (event) => event.target.closest('a,button,input,select,textarea,.solid,.detail');
 
   addEventListener('pointerdown', (event) => {
-    if (editing || overInterface(event) || !sceneInView()) return;
+    if (overInterface(event) || !sceneInView()) return;
     press = { x: event.clientX, y: event.clientY, rotation: rotationGoal, moved: false };
   });
   let hoverAt = 0;
@@ -221,7 +225,7 @@ export async function startScene({ canvas, hotspotLayer, loader, lowPower, onPoi
       return;
     }
     // cursor de mão sobre as joias (só com mouse, no máximo a cada 100 ms)
-    if (event.pointerType !== 'mouse' || editing || !loaded || !sceneInView() || overInterface(event)) return;
+    if (event.pointerType !== 'mouse' || !loaded || !sceneInView() || overInterface(event)) return;
     const now = performance.now();
     if (now - hoverAt < 100) return;
     hoverAt = now;
@@ -231,7 +235,7 @@ export async function startScene({ canvas, hotspotLayer, loader, lowPower, onPoi
     if (!press) return;
     const { moved } = press;
     press = null;
-    if (moved || editing) return;
+    if (moved) return;
     const id = jewelAt(event.clientX, event.clientY);
     if (id) onPointClick(id, { x: event.clientX, y: event.clientY });
     // no início, tocar na escultura fora das joias desce para a próxima parada
@@ -239,65 +243,20 @@ export async function startScene({ canvas, hotspotLayer, loader, lowPower, onPoi
   });
   addEventListener('pointercancel', () => { press = null; });
 
-  // ---------- interação no editor ----------
-  canvas.addEventListener('pointerdown', (event) => {
-    if (!editing) return;
-    orbitDrag = { x: event.clientX, y: event.clientY, theta: orbit.theta, phi: orbit.phi, moved: false };
-    canvas.setPointerCapture(event.pointerId);
-  });
-  canvas.addEventListener('pointermove', (event) => {
-    if (!editing || !orbitDrag) return;
-    const dx = event.clientX - orbitDrag.x;
-    const dy = event.clientY - orbitDrag.y;
-    if (Math.hypot(dx, dy) > 5) orbitDrag.moved = true;
-    if (!orbitDrag.moved) return;
-    orbit.theta = orbitDrag.theta - dx * 0.006;
-    orbit.phi = clamp(orbitDrag.phi + dy * 0.006, -1.2, 1.3);
-    invalidate();
-  });
-  canvas.addEventListener('pointerup', (event) => {
-    if (!editing || !orbitDrag) return;
-    const { moved } = orbitDrag;
-    orbitDrag = null;
-    if (moved || !surfaceClick) return;
-    const hit = surfaceAt(event.clientX, event.clientY);
-    if (hit) surfaceClick(hit);
-  });
-  canvas.addEventListener('wheel', (event) => {
-    if (!editing) return;
-    event.preventDefault();
-    orbit.distance = clamp(orbit.distance * (1 + event.deltaY * 0.0012), 0.35, 9);
-    invalidate();
-  }, { passive: false });
-
-  const inverse = new THREE.Matrix4();
-  /** Ponto da pele sob o cursor, em coordenadas do modelo (formato de data/pontos.json). */
-  function surfaceAt(x, y) {
-    if (!meshes.length) return null;
-    aim(x, y);
-    const hit = raycaster.intersectObjects(meshes, false)[0];
-    if (!hit) return null;
-    inverse.copy(model.matrixWorld).invert();
-    const p = hit.point.clone().applyMatrix4(inverse);
-    const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld).transformDirection(inverse);
-    return [p.x, p.y, p.z, n.x, n.y, n.z];
-  }
-
   // ---------- desenho ----------
   let frameAt = 0;
   function frame(now) {
     requestAnimationFrame(frame);
     const previousFrame = frameAt;
     frameAt = now;
-    if (!editing && !sceneInView()) return;
+    if (!sceneInView()) return;
     // sem placa de vídeo: espera o modelo e deixa folga entre um quadro e outro
     if (software && (!loaded || now - drawnAt < 200)) return;
 
     const state = stageState();
-    if (editing) orbitGoal(orbit, goalPos, goalTarget);
-    else scrollGoal(state, camera.aspect, narrow, goalPos, goalTarget);
+    scrollGoal(state, camera.aspect, narrow, goalPos, goalTarget);
 
-    const follow = still ? 1 : editing ? 0.25 : 0.07;
+    const follow = still ? 1 : 0.07;
     const cameraMoving = cameraPos.distanceToSquared(goalPos) > 1e-7 || cameraTarget.distanceToSquared(goalTarget) > 1e-7;
     if (cameraMoving) {
       cameraPos.lerp(goalPos, follow);
@@ -307,8 +266,8 @@ export async function startScene({ canvas, hotspotLayer, loader, lowPower, onPoi
     const rotating = Math.abs(rotationGoal - rotation) > 1e-4;
     if (rotating) rotation += (rotationGoal - rotation) * (still ? 1 : 0.08);
     // balanço suave na abertura, só no computador
-    const sway = !editing && !lowPower && !still && !press && state.index === 0 ? Math.sin(now * 0.00035) * 0.3 : 0;
-    const targetRotation = editing ? 0 : rotation + sway;
+    const sway = !lowPower && !still && !press && state.index === 0 ? Math.sin(now * 0.00035) * 0.3 : 0;
+    const targetRotation = rotation + sway;
 
     if (!needsRender && !cameraMoving && !rotating && root.rotation.y === targetRotation) return;
     // aparelho que não dá conta: depois de 6 quadros lentos seguidos, a escultura para de se mexer sozinha
@@ -328,26 +287,8 @@ export async function startScene({ canvas, hotspotLayer, loader, lowPower, onPoi
       dispatchEvent(new Event('scene:ready'));
     }
 
-    const settled = editing || cameraPos.distanceTo(goalPos) < 0.12;
-    hotspots.update(camera, width, height, { region: editing ? '*' : region, settled });
+    const settled = cameraPos.distanceTo(goalPos) < 0.12;
+    hotspots.update(camera, width, height, { region, settled });
   }
   requestAnimationFrame(frame);
-
-  // ---------- API usada pelo editor ----------
-  return {
-    setEditing(on, { onSurfaceClick = null } = {}) {
-      editing = on;
-      surfaceClick = on ? onSurfaceClick : null;
-      if (on) Object.assign(orbit, orbitFromKeyframe(KEYFRAMES[FOCUS.orelha], 1.15));
-      applyViewOffset();
-      invalidate();
-    },
-    focus(regionKey) {
-      Object.assign(orbit, orbitFromKeyframe(KEYFRAMES[FOCUS[regionKey] ?? 0], regionKey === 'tudo' ? 1 : 1.15));
-      invalidate();
-    },
-    setSelected(id) {
-      hotspots.setSelected(id);
-    },
-  };
 }

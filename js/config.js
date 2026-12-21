@@ -22,10 +22,6 @@ export const JEWELS = {
 
 export const METALS = { ouro: 'Ouro', prata: 'Prata' };
 
-/** Repositório onde o editor (#editar) publica as alterações. */
-export const GITHUB = { owner: 'vihangel', repo: 'danielly-piercer', branch: 'main' };
-/** Pasta das fotos dos pontos. */
-export const POINT_IMAGES_DIR = 'assets/img/pontos/';
 export const DATA = {
   points: 'data/pontos.json',
   works: 'data/trabalhos.json',
