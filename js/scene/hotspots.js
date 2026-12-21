@@ -2,8 +2,10 @@
 // desenhado; só mudam de classe quando a visibilidade muda.
 //
 // Um ponto com mais de um furo separado (angel fangs, mamilos, lóbulo) ganha um
-// marcador menor em cada furo extra, que abre o mesmo piercing. Pontos marcados como
-// área (ex.: lóbulo) mostram, ao serem destacados, a região possível tracejada.
+// marcador menor em cada furo extra, que abre o mesmo piercing. Pontos com área
+// mostram, ao serem destacados, a região possível tracejada: o contorno salvo nos
+// dados (orelha) ou, com area: true, um contorno em volta dos furos. Enquanto um
+// ponto está destacado, os outros ficam apagados.
 import * as THREE from 'three';
 
 const world = new THREE.Vector3();
@@ -60,6 +62,19 @@ function hull(points) {
   return lower.slice(0, -1).concat(upper.slice(0, -1));
 }
 
+/** Caminho fechado e arredondado (Catmull-Rom) passando pelos cantos. */
+function smoothPath(points) {
+  const n = points.length;
+  const at = (i) => points[(i + n) % n];
+  const f = (v) => v.toFixed(1);
+  let d = `M${f(at(0)[0])},${f(at(0)[1])}`;
+  for (let i = 0; i < n; i++) {
+    const [p0, p1, p2, p3] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+    d += `C${f(p1[0] + (p2[0] - p0[0]) / 6)},${f(p1[1] + (p2[1] - p0[1]) / 6)} ${f(p2[0] - (p3[0] - p1[0]) / 6)},${f(p2[1] - (p3[1] - p1[1]) / 6)} ${f(p2[0])},${f(p2[1])}`;
+  }
+  return `${d}Z`;
+}
+
 export function createHotspots(layer) {
   let items = [];
   const areas = document.createElementNS(SVG, 'svg');
@@ -80,12 +95,13 @@ export function createHotspots(layer) {
         const button = makeButton(layer, point, false);
         const extras = marks.map((mark) => ({ mark, button: makeButton(layer, point, true), on: false }));
         let area = null;
+        const outline = Array.isArray(point.area) ? point.area.map(([x, y, z]) => new THREE.Vector3(x, y, z)) : null;
         if (point.area && anchor) {
           area = document.createElementNS(SVG, 'path');
           area.setAttribute('class', 'hot-area');
           areas.append(area);
         }
-        const item = { point, anchor, button, extras, area, on: false, hi: false, hover: false, selected: false };
+        const item = { point, anchor, button, extras, area, outline, on: false, hi: false, hover: false, selected: false };
         // passar o mouse num furo acende todos os furos do mesmo ponto
         for (const el of [button, ...extras.map((e) => e.button)]) {
           el.addEventListener('pointerenter', () => { item.hover = true; paint(item); });
@@ -135,7 +151,7 @@ export function createHotspots(layer) {
             extra.button.classList.toggle('is-on', extra.on);
           }
         }
-        if (item.area) drawArea(item, spots, camera, width);
+        if (item.area) drawArea(item, spots, camera, width, height);
       }
     },
   };
@@ -145,14 +161,26 @@ export function createHotspots(layer) {
     for (const el of [item.button, ...item.extras.map((e) => e.button)]) {
       setClass(el, 'is-hi', el === item.button ? item.hi : lit);
       setClass(el, 'is-selected', item.selected);
+      setClass(el, 'is-focus', lit || item.selected);
     }
     if (item.area) setClass(item.area, 'is-lit', lit || item.selected);
+    // com um ponto em destaque, os outros ficam apagados
+    setClass(layer, 'has-focus', items.some((i) => i.hi || i.hover || i.selected));
   }
 
-  /** Região possível do ponto: o contorno arredondado em volta de todos os furos. */
-  function drawArea(item, spots, camera, width) {
+  /** Região possível do ponto: o contorno salvo, ou o contorno arredondado em volta de todos os furos. */
+  function drawArea(item, spots, camera, width, height) {
     if (!item.on || !spots.length) {
       item.area.setAttribute('d', '');
+      return;
+    }
+    if (item.outline) {
+      const matrix = item.anchor.parent.matrixWorld;
+      const ring = item.outline.map((p) => {
+        world.copy(p).applyMatrix4(matrix).project(camera);
+        return [(world.x * 0.5 + 0.5) * width, (-world.y * 0.5 + 0.5) * height];
+      });
+      item.area.setAttribute('d', smoothPath(ring));
       return;
     }
     // raio em pixels: projeta um deslocamento lateral do tamanho de AREA_RADIUS

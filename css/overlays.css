@@ -17,7 +17,9 @@
 .hot-areas{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .hot-area{fill:rgba(150,28,24,.24);stroke:#7d1812;stroke-width:2.5;stroke-dasharray:6 5;stroke-linejoin:round;opacity:0;transition:opacity .25s}
 .hot-area.is-lit{opacity:1}
-@media (pointer:coarse){.hot::after{animation:none;opacity:.6}.hot-area{opacity:.7}}
+/* com um ponto em destaque, os outros furos ficam apagados */
+.hotspots.has-focus .hot.is-on:not(.is-focus){opacity:.25}
+@media (pointer:coarse){.hot::after{animation:none;opacity:.6}}
 
 /* ---------- close do piercing ---------- */
 .detail{position:fixed;inset:0;z-index:var(--z-detail);background:var(--color-surface);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);

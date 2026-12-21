@@ -2,11 +2,12 @@
 //
 // Formato interno de um ponto:
 // { id, name, region, description, jewel, metal, size, post, image, area, positions: [[x, y, z, nx, ny, nz], ...] }
-// area = o ponto é uma região (ex.: lóbulo); ao destacar, a escultura mostra a área possível tracejada.
+// area = região possível do furo, tracejada na escultura quando o ponto é destacado:
+//   uma lista de [x, y, z] com o contorno sobre a pele, ou true para contornar só os furos.
 // As posições estão em coordenadas do modelo 3D (a escultura tem 1 unidade de altura).
 import { REGIONS, JEWELS, METALS } from './config.js';
 import { clamp, igCode } from './util.js';
-import { isValidPosition, isValidImagePath, MAX_POSITIONS } from './validation.js';
+import { isFiniteNumber, isValidPosition, isValidImagePath, MAX_POSITIONS } from './validation.js';
 
 const events = new EventTarget();
 let points = [];
@@ -16,6 +17,14 @@ let index = new Map();
 const round = (value) => Math.round(value * 1e5) / 1e5;
 
 /** Converte e valida o JSON de data/pontos.json (chaves em português). */
+/** Contorno da região: [[x, y, z], ...] com pelo menos 3 cantos, true, ou nada. */
+function readArea(value) {
+  if (value === true) return true;
+  if (!Array.isArray(value)) return false;
+  const outline = value.filter((p) => Array.isArray(p) && p.length === 3 && p.every(isFiniteNumber)).map((p) => p.slice());
+  return outline.length >= 3 ? outline : false;
+}
+
 export function fromJson(list) {
   if (!Array.isArray(list)) return [];
   const out = [];
@@ -39,7 +48,7 @@ export function fromJson(list) {
       size: clamp(Number(raw.tamanho) || 1, 0.5, 2),
       post: igCode(raw.post),
       image: isValidImagePath(raw.imagem) ? raw.imagem : '',
-      area: raw.area === true,
+      area: readArea(raw.area),
       positions,
     });
   }
@@ -58,7 +67,7 @@ export function toJson(list) {
     tamanho: p.size,
     post: p.post,
     ...(p.image ? { imagem: p.image } : {}),
-    ...(p.area ? { area: true } : {}),
+    ...(p.area ? { area: p.area } : {}),
     posicoes: p.positions.map((a) => ({
       x: round(a[0]), y: round(a[1]), z: round(a[2]),
       nx: round(a[3]), ny: round(a[4]), nz: round(a[5]),
