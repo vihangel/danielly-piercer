@@ -6,7 +6,7 @@
 //    escultura, os outros vão carregando em segundo plano, um por vez.
 // 5. Editor: só baixa se alguém abrir #editar.
 import { DATA } from './config.js';
-import { byId, centerOf, fetchJson, isLowPower, prefersReducedMotion, whatsappUrl, whenIdle } from './util.js';
+import { byId, centerOf, fetchJson, isLowPower, whatsappUrl, whenIdle } from './util.js';
 import { fromJson, initPoints, onPointsChange } from './store.js';
 import { initScroll } from './ui/scroll.js';
 import { initEmbeds, startBackgroundEmbeds } from './ui/embeds.js';
@@ -36,7 +36,7 @@ initPoints(fromJson(pointsJson));
 renderPointLists();
 onPointsChange(renderPointLists);
 
-const works = createWorks({
+createWorks({
   grid: byId('works-grid'),
   filters: byId('works-filters'),
   types: byId('works-types'),
@@ -46,12 +46,7 @@ const works = createWorks({
 
 renderVoices(byId('voices'), voicesJson);
 
-const detail = createDetail({
-  onShowWorks(region) {
-    works.showRegion(region);
-    setTimeout(() => byId('trabalhos').scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' }), 300);
-  },
-});
+const detail = createDetail({ works: worksJson });
 
 // clique num piercing (lista, ponto na escultura ou a própria joia) abre o close;
 // com o editor aberto, o mesmo clique seleciona o ponto

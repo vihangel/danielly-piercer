@@ -1,17 +1,18 @@
 // Close de cada piercing. No computador abre num círculo a partir de onde a pessoa
 // tocou; no celular abre com fade (ver css/overlays.css).
+// O botão principal leva à seção daquele furo na página trabalhos/<região>/.
 import { REGIONS, REGION_POST, MAP_POST, INSTAGRAM } from '../config.js';
 import { getPoint, imageSrc } from '../store.js';
 import { byId, igUrl, igEmbedUrl, whatsappUrl, prefersReducedMotion } from '../util.js';
+import { worksLink } from '../works-link.js';
 import { setEmbed, clearEmbed } from './embeds.js';
 
-export function createDetail({ onShowWorks }) {
+export function createDetail({ works = [] }) {
   const root = byId('detail');
   const media = byId('detail-media');
   const embed = byId('detail-embed');
   const photo = byId('detail-photo');
   const link = byId('detail-link');
-  let current = null;
   let lastFocus = null;
 
   function fill(point) {
@@ -19,7 +20,9 @@ export function createDetail({ onShowWorks }) {
     byId('detail-name').textContent = point.name;
     byId('detail-region').textContent = region;
     byId('detail-desc').textContent = point.description;
-    byId('detail-works').textContent = `Ver trabalhos de ${region.toLowerCase()}`;
+    const toWorks = worksLink(point, works);
+    byId('detail-works').href = toWorks.href;
+    byId('detail-works').textContent = toWorks.text;
     byId('detail-book').href = whatsappUrl(`Oi, Dani! Vim pelo site e quero agendar um piercing: ${point.name}.`);
 
     const gallery = { mamilos: 'mamilo', vulva: 'vulva' }[point.id];
@@ -42,7 +45,7 @@ export function createDetail({ onShowWorks }) {
       link.textContent = code === MAP_POST ? 'Ver o Mapa das Perfurações no Instagram' : 'Abrir no Instagram';
     } else {
       clearEmbed(embed);
-      link.href = gallery ? `./piercing-corpo/#galeria-${gallery}` : INSTAGRAM;
+      link.href = gallery ? toWorks.href : INSTAGRAM;
       link.textContent = gallery ? 'Ver portfólio de perfurações' : 'Ver todos os trabalhos no Instagram';
     }
   }
@@ -50,7 +53,6 @@ export function createDetail({ onShowWorks }) {
   function open(id, origin) {
     const point = getPoint(id);
     if (!point) return;
-    current = point;
     lastFocus = document.activeElement;
     fill(point);
     root.style.setProperty('--cx', `${origin.x}px`);
@@ -74,11 +76,6 @@ export function createDetail({ onShowWorks }) {
   }
 
   byId('detail-close').addEventListener('click', close);
-  byId('detail-works').addEventListener('click', () => {
-    const region = current?.region;
-    close();
-    onShowWorks(region);
-  });
   addEventListener('keydown', (event) => {
     if (event.key === 'Escape') close();
   });

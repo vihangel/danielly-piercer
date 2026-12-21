@@ -106,3 +106,17 @@ test('as páginas de trabalhos estão em dia com data/trabalhos.json (senão rod
   assert.ok(pages['trabalhos/rosto/index.html'].includes('id="labret"'));
   assert.ok(pages['trabalhos/corpo/index.html'].includes('data-gallery="mamilo"'));
 });
+
+test('o close de cada ponto leva a uma seção que existe na página de trabalhos', async () => {
+  const { worksLink } = await import('../js/works-link.js');
+  const { fromJson } = await import('../js/store.js');
+  const works = JSON.parse(read('data/trabalhos.json'));
+  for (const point of fromJson(JSON.parse(read('data/pontos.json')))) {
+    const { href } = worksLink(point, works);
+    const [path, hash] = href.split('#');
+    const html = read(`${path}index.html`);
+    if (hash) assert.ok(html.includes(`id="${hash}"`), `${point.id}: ${href}`);
+  }
+  const conch = fromJson(JSON.parse(read('data/pontos.json'))).find((p) => p.id === 'conch');
+  assert.equal(worksLink(conch, works).href, 'trabalhos/orelha/#conch');
+});
