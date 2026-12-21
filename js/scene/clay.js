@@ -13,7 +13,8 @@ uniform vec3 uRC[${REGION_MAX}];
 uniform vec3 uRU[${REGION_MAX}];
 uniform vec3 uRV[${REGION_MAX}];
 uniform vec3 uRN[${REGION_MAX}];
-uniform float uRDepth[${REGION_MAX}];
+uniform sampler2D uRMap;
+uniform mat4 uRProj;
 uniform int uRLen[${REGION_MAX}];
 uniform vec4 uRP[${REGION_MAX * REGION_SLOTS}];
 `;
@@ -22,6 +23,11 @@ uniform vec4 uRP[${REGION_MAX * REGION_SLOTS}];
 const regionPaint = `
   if (uROn > .5) {
     vec3 nm = normalize(vClayN);
+    // só a pele que aparece na vista de desenho (mapa de profundidade) recebe tinta
+    vec4 rc = uRProj * vec4(vClay, 1.);
+    vec3 rn = rc.xyz / rc.w;
+    float seenDepth = unpackRGBAToDepth(texture2D(uRMap, rn.xy * .5 + .5));
+    bool seen = rn.z * .5 + .5 <= seenDepth + .006 && all(lessThan(abs(rn.xy), vec2(1.)));
     float fill = 0., line = 0.;
     for (int r = 0; r < ${REGION_MAX}; r++) {
       if (r >= uRCount) break;
@@ -30,7 +36,7 @@ const regionPaint = `
       // tamanho de um pixel no plano da região (antes de qualquer desvio, para a derivada valer)
       vec2 fw = fwidth(p);
       float px = max(max(fw.x, fw.y), 1e-6);
-      if (abs(dot(q, uRN[r])) > uRDepth[r] || dot(nm, uRN[r]) < -.1) continue;
+      if (!seen || dot(nm, uRN[r]) < -.1) continue;
       bool odd = false;
       float cum = 0., bestD = 1e9, bestS = 0.;
       for (int i = 0; i < ${REGION_VERTS}; i++) {
@@ -86,24 +92,27 @@ export function createClayMaterial(color, { lowQuality = false } = {}) {
     uRU: { value: Array.from({ length: REGION_MAX }, () => new THREE.Vector3()) },
     uRV: { value: Array.from({ length: REGION_MAX }, () => new THREE.Vector3()) },
     uRN: { value: Array.from({ length: REGION_MAX }, () => new THREE.Vector3()) },
-    uRDepth: { value: new Array(REGION_MAX).fill(0) },
+    uRMap: { value: null },
+    uRProj: { value: new THREE.Matrix4() },
     uRLen: { value: new Array(REGION_MAX).fill(0) },
     uRP: { value: new Float32Array(REGION_MAX * REGION_SLOTS * 4) },
   };
   /**
    * Mostra a região (dados de regionUniforms) ou esconde com null. Os dados estão no
    * espaço dos pontos; toMesh leva para o espaço da malha (o arquivo gira a escultura).
+   * depth = { texture, matrix }: profundidade vista da câmera da região (index.js).
    */
-  material.userData.setRegion = (data, toMesh) => {
-    region.uROn.value = data ? 1 : 0;
-    if (!data) return;
+  material.userData.setRegion = (data, toMesh, depth) => {
+    region.uROn.value = data && depth ? 1 : 0;
+    if (!data || !depth) return;
+    region.uRMap.value = depth.texture;
+    region.uRProj.value.copy(depth.matrix);
     region.uRCount.value = data.count;
     data.planes.forEach((plane, r) => {
       region.uRC.value[r].fromArray(plane.center).applyMatrix4(toMesh);
       region.uRU.value[r].fromArray(plane.u).transformDirection(toMesh);
       region.uRV.value[r].fromArray(plane.v).transformDirection(toMesh);
       region.uRN.value[r].fromArray(plane.normal).transformDirection(toMesh);
-      region.uRDepth.value[r] = plane.depth;
       region.uRLen.value[r] = plane.polygon.length;
     });
     region.uRP.value.set(data.packed);

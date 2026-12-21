@@ -118,9 +118,38 @@ export async function startScene({ canvas, hotspotLayer, loader, lowPower, onPoi
   // região possível do ponto em destaque, pintada na pele (sem placa de vídeo, só os pontos)
   let focusPoint = null;
   let toMesh = null; // espaço dos pontos → espaço da malha, conhecido depois de carregar
+  // profundidade da escultura vista pela câmera da região, para pintar só a pele visível
+  const depthScene = new THREE.Scene();
+  const depthTarget = new THREE.WebGLRenderTarget(512, 512);
+  const depthCamera = new THREE.OrthographicCamera();
+  const depthBasis = new THREE.Matrix4();
+  const depthMatrix = new THREE.Matrix4();
+  const clearColor = new THREE.Color();
+  const v3 = (a) => new THREE.Vector3().fromArray(a);
+  function renderRegionDepth({ center, u, v, normal, bounds }) {
+    const c = v3(center).applyMatrix4(toMesh);
+    const [x, y, z] = [u, v, normal].map((a) => v3(a).transformDirection(toMesh));
+    depthBasis.makeBasis(x, y, z);
+    depthCamera.position.copy(c).addScaledVector(z, 0.25);
+    depthCamera.quaternion.setFromRotationMatrix(depthBasis);
+    [depthCamera.left, depthCamera.right, depthCamera.bottom, depthCamera.top] = bounds;
+    depthCamera.near = 0.01;
+    depthCamera.far = 0.5;
+    depthCamera.updateProjectionMatrix();
+    depthCamera.updateMatrixWorld();
+    renderer.getClearColor(clearColor);
+    const alpha = renderer.getClearAlpha();
+    renderer.setClearColor(0xffffff, 1);
+    renderer.setRenderTarget(depthTarget);
+    renderer.render(depthScene, depthCamera);
+    renderer.setRenderTarget(null);
+    renderer.setClearColor(clearColor, alpha);
+    return depthMatrix.multiplyMatrices(depthCamera.projectionMatrix, depthCamera.matrixWorldInverse);
+  }
   function paintRegion() {
-    const data = focusPoint && toMesh ? regionUniforms(focusPoint) : null;
-    materials.clay.userData.setRegion?.(data, toMesh);
+    const data = focusPoint && toMesh && materials.clay.userData.setRegion ? regionUniforms(focusPoint) : null;
+    const depth = data ? { texture: depthTarget.texture, matrix: renderRegionDepth(data.frame) } : null;
+    materials.clay.userData.setRegion?.(data, toMesh, depth);
     invalidate();
   }
   const hotspots = createHotspots(hotspotLayer, {
@@ -150,7 +179,16 @@ export async function startScene({ canvas, hotspotLayer, loader, lowPower, onPoi
       model.add(gltf.scene);
       model.updateMatrixWorld(true);
       if (meshes[0]) {
-        toMesh = new THREE.Matrix4().copy(meshes[0].matrixWorld).invert().multiply(model.matrixWorld);
+        const toFirst = new THREE.Matrix4().copy(meshes[0].matrixWorld).invert();
+        toMesh = toFirst.clone().multiply(model.matrixWorld);
+        const depthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+        for (const mesh of meshes) {
+          const copy = new THREE.Mesh(mesh.geometry, depthMaterial);
+          copy.matrixAutoUpdate = false;
+          copy.matrix.multiplyMatrices(toFirst, mesh.matrixWorld);
+          depthScene.add(copy);
+        }
+        depthScene.updateMatrixWorld(true);
         paintRegion();
       }
       loaded = true;

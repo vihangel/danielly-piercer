@@ -105,3 +105,13 @@ test('a região de um ponto aceita um contorno ou vários contornos', async () =
   assert.equal(bad.area, false);
   assert.deepEqual(toJson([one])[0].area, tri);
 });
+
+test('todas as regiões de data/pontos.json cabem no shader', async () => {
+  const { fromJson } = await import('../js/store.js');
+  const { regionUniforms, REGION_VERTS } = await import('../js/scene/regions.js');
+  const points = fromJson(JSON.parse(readFileSync(new URL('../data/pontos.json', import.meta.url))));
+  for (const point of points) {
+    const data = regionUniforms(point);
+    if (data) for (const plane of data.planes) assert.ok(plane.polygon.length <= REGION_VERTS, point.id);
+  }
+});
