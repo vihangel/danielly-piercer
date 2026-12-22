@@ -1,15 +1,17 @@
 // Pontos clicáveis por cima da escultura. São botões HTML posicionados a cada quadro
 // desenhado; só mudam de classe quando a visibilidade muda.
 //
-// Um ponto com mais de um furo separado (angel fangs, mamilos, lóbulo) ganha um
-// marcador menor em cada furo extra, que abre o mesmo piercing. Enquanto um ponto
-// está destacado, os outros ficam apagados e onFocus avisa qual é, para a escultura
-// pintar a região possível dele na pele (regions.js).
+// Cada ponto tem um marcador só, mesmo com várias joias (as argolas do lóbulo). Quando os
+// furos ficam longe um do outro (mamilos, angel fangs), cada um tem o seu e todos abrem o
+// mesmo piercing. O destaque vem do marcador, da lista de nomes ou do mouse em cima da
+// própria joia (hover). Enquanto um ponto está destacado, os outros ficam apagados e
+// onFocus avisa qual é, para a escultura destacar as joias e pintar a região dele.
 import * as THREE from 'three';
 
 const world = new THREE.Vector3();
 const normal = new THREE.Vector3();
 const toCamera = new THREE.Vector3();
+const LABEL_GAP = 24; // px entre a joia e o nome
 
 function makeButton(layer, point, extra) {
   const button = document.createElement('button');
@@ -41,6 +43,7 @@ function project(object, camera, width, height) {
 export function createHotspots(layer, { onFocus = () => {} } = {}) {
   let items = [];
   let focused = null;
+  let jewelId = null; // joia embaixo do mouse
 
   const setClass = (el, name, on) => el.classList.toggle(name, on);
 
@@ -51,10 +54,11 @@ export function createHotspots(layer, { onFocus = () => {} } = {}) {
         item.extras.forEach(({ button }) => button.remove());
       }
       focused = null;
-      items = entries.map(({ point, anchor, marks = [] }) => {
+      jewelId = null;
+      items = entries.map(({ point, anchor, marks = [], reach = [] }) => {
         const button = makeButton(layer, point, false);
         const extras = marks.map((mark) => ({ mark, button: makeButton(layer, point, true), on: false }));
-        const item = { point, anchor, button, extras, on: false, hi: false, hover: false };
+        const item = { point, anchor, button, extras, reach: marks.length ? [] : reach, labelWidth: 0, on: false, hi: false, hover: false };
         // passar o mouse num furo acende todos os furos do mesmo ponto
         for (const el of [button, ...extras.map((e) => e.button)]) {
           el.addEventListener('pointerenter', () => { item.hover = true; paint(item); });
@@ -73,6 +77,13 @@ export function createHotspots(layer, { onFocus = () => {} } = {}) {
       for (const item of items) { item.hi = item.point.id === id; paint(item); }
     },
 
+    /** Mouse em cima de uma joia: destaca o ponto dela como se fosse o marcador. */
+    hover(id) {
+      if (id === jewelId) return;
+      jewelId = id;
+      items.forEach(paint);
+    },
+
     update(camera, width, height, { region, settled }) {
       for (const item of items) {
         let on = settled && Boolean(item.anchor) && (region === '*' || item.point.region === region);
@@ -81,6 +92,7 @@ export function createHotspots(layer, { onFocus = () => {} } = {}) {
           if (!at) on = false;
           else {
             item.button.style.transform = `translate3d(${at[0]}px,${at[1]}px,0)`;
+            if (isLit(item)) placeLabel(item, at[0], camera, width);
           }
         }
         if (on !== item.on) {
@@ -101,19 +113,34 @@ export function createHotspots(layer, { onFocus = () => {} } = {}) {
     },
   };
 
+  /** O nome fica à direita da última joia do conjunto, para não cobrir nenhuma. */
+  function placeLabel(item, x, camera, width) {
+    item.labelWidth ||= item.button.firstElementChild.offsetWidth;
+    let far = x;
+    for (const p of item.reach) {
+      world.copy(p).applyMatrix4(item.anchor.parent.matrixWorld).project(camera);
+      far = Math.max(far, (world.x * 0.5 + 0.5) * width);
+    }
+    const left = Math.min(far - x + LABEL_GAP, width - x - item.labelWidth - 8);
+    item.button.style.setProperty('--label', `${Math.round(left)}px`);
+  }
+
+  function isLit(item) {
+    return item.hi || item.hover || item.point.id === jewelId;
+  }
+
   function paint(item) {
-    const lit = item.hi || item.hover;
+    const lit = isLit(item);
     for (const el of [item.button, ...item.extras.map((e) => e.button)]) {
-      setClass(el, 'is-hi', el === item.button ? item.hi : lit);
+      setClass(el, 'is-hi', lit);
       setClass(el, 'is-focus', lit);
     }
     // com um ponto em destaque, os outros ficam apagados
-    const next = items.find((i) => i.hi || i.hover) || null;
+    const next = items.find(isLit) || null;
     setClass(layer, 'has-focus', Boolean(next));
     if (next !== focused) {
       focused = next;
       onFocus(next?.point ?? null);
     }
   }
-
 }

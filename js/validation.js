@@ -5,14 +5,18 @@ export const MAX_POSITIONS = 6;
 
 /**
  * Quantas posições cada joia usa.
- * - step: as posições formam grupos desse tamanho (barra = as duas pontas; fangs = bolinha + cone).
+ * - step: as posições formam grupos desse tamanho (barra, curva e flecha = as duas pontas;
+ *   aro = o furo e o ponto da borda por onde a argola sai; fangs = bolinha + cone).
  * - max: limite de posições úteis.
  */
 export const JEWEL_RULES = {
   ponto: { step: 1, max: MAX_POSITIONS },
   argola: { step: 1, max: MAX_POSITIONS },
   micro: { step: 1, max: MAX_POSITIONS },
+  aro: { step: 2, max: MAX_POSITIONS },
   barra: { step: 2, max: MAX_POSITIONS },
+  curva: { step: 2, max: MAX_POSITIONS },
+  flecha: { step: 2, max: 2 },
   fangs: { step: 2, max: MAX_POSITIONS },
   umbigo: { step: 1, max: 2 },
 };
@@ -48,9 +52,10 @@ export function validatePoint(point) {
   if (invalid) problems.push(`${invalid} posição(ões) com números inválidos`);
   if (positions.length > rule.max) problems.push(`máximo de ${rule.max} posições`);
   if (positions.length % rule.step !== 0) {
-    problems.push(point.jewel === 'barra'
-      ? 'cada barra precisa das duas pontas (falta uma posição)'
-      : 'cada lado precisa de bolinha e cone (falta uma posição)');
+    problems.push({
+      fangs: 'cada lado precisa de bolinha e cone (falta uma posição)',
+      aro: 'cada argola precisa do furo e da borda (falta uma posição)',
+    }[point.jewel] || 'cada barra precisa das duas pontas (falta uma posição)');
   }
   return problems;
 }

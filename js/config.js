@@ -14,13 +14,19 @@ export const REGION_POST = { orelha: MAP_POST, rosto: '', corpo: '' };
 export const JEWELS = {
   ponto: 'Ponto de luz',
   argola: 'Argola',
+  aro: 'Argola que abraça a borda da orelha',
   barra: 'Barra',
+  curva: 'Barra curva',
+  flecha: 'Barra com flecha (transversal)',
   fangs: 'Par de barras com pontas cônicas',
   micro: 'Microdermal',
   umbigo: 'Umbigo com pingente',
 };
 
 export const METALS = { ouro: 'Ouro', prata: 'Prata' };
+
+/** O que aparece na ponta da joia (ou na volta da argola, no caso de cravejada). */
+export const ORNAMENTS = { bola: 'Bolinha', pedra: 'Pedra', flor: 'Flor de pedras', trio: 'Três pedras', cravejada: 'Cravejada' };
 
 export const DATA = {
   points: 'data/pontos.json',

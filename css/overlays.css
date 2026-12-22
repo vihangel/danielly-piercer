@@ -1,22 +1,19 @@
 /* Camadas por cima da página: pontos clicáveis na escultura e o close de cada piercing. */
 
 /* ---------- pontos na escultura ---------- */
-.hot{position:absolute;left:0;top:0;width:var(--tap);height:var(--tap);margin:-22px 0 0 -22px;border:0;padding:0;background:none;cursor:pointer;pointer-events:none;opacity:0;transition:opacity .35s}
+.hot{--hit:var(--tap);position:absolute;left:0;top:0;width:var(--hit);height:var(--hit);margin:calc(var(--hit) / -2) 0 0 calc(var(--hit) / -2);border:0;padding:0;background:none;cursor:pointer;pointer-events:none;opacity:0;transition:opacity .35s}
 .hot.is-on{opacity:1;pointer-events:auto}
-.hot::before{content:"";position:absolute;inset:13px;border-radius:50%;border:2px solid var(--paper);box-shadow:0 0 0 1px rgba(19,42,29,.45),inset 0 0 0 1px rgba(19,42,29,.35)}
-.hot::after{content:"";position:absolute;inset:8px;border-radius:50%;border:1.5px solid var(--paper);animation:ring 2.2s ease-out infinite}
-.hot span{position:absolute;left:38px;top:50%;transform:translateY(-50%);white-space:nowrap;font:italic 400 19px/1 var(--font-display);background:var(--paper);padding:6px 10px;border-radius:var(--radius-pill);opacity:0;transition:opacity .2s;pointer-events:none}
-.hot:hover span,.hot:focus-visible span,.hot.is-hi span{opacity:1}
-.hot:hover::before,.hot.is-hi::before{border-color:var(--gold);background:rgba(180,139,59,.25)}
-@keyframes ring{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.3);opacity:0}}
-/* furos extras do mesmo ponto (outro lado do angel fangs, outro mamilo, outros lóbulos) */
-.hot--extra{width:32px;height:32px;margin:-16px 0 0 -16px}
-.hot--extra::before{inset:9px}
-.hot--extra::after{display:none}
-/* região possível de um ponto (ex.: lóbulo), tracejada ao destacar */
-/* com um ponto em destaque, os outros furos ficam apagados */
-.hotspots.has-focus .hot.is-on:not(.is-focus){opacity:.25}
-@media (pointer:coarse){.hot::after{animation:none;opacity:.6}}
+/* com mouse a área é menor, para sobrar espaço de apontar para a joia do lado */
+@media (pointer:fine){.hot{--hit:24px}}
+/* pontinho discreto: some quando o ponto está em destaque, para a joia aparecer inteira */
+.hot::before{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:var(--paper);box-shadow:0 0 0 1px rgba(19,42,29,.5);transition:opacity .2s,transform .2s}
+.hot:is(:hover,.is-hi)::before{opacity:0;transform:scale(2)}
+.hot:focus-visible{outline:2px solid var(--gold);outline-offset:-2px;border-radius:50%}
+.hot span{position:absolute;left:calc(50% + var(--label,24px));top:50%;transform:translateY(-50%);white-space:nowrap;font:italic 400 19px/1 var(--font-display);background:var(--paper);padding:6px 10px;border-radius:var(--radius-pill);opacity:0;transition:opacity .2s;pointer-events:none}
+.hot:is(:hover,:focus-visible,.is-hi) span{opacity:1}
+.hot.is-hi{z-index:1}
+/* com um ponto em destaque, os outros ficam apagados */
+.hotspots.has-focus .hot.is-on:not(.is-focus){opacity:.2}
 
 /* ---------- close do piercing ---------- */
 .detail{position:fixed;inset:0;z-index:var(--z-detail);background:var(--color-surface);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);

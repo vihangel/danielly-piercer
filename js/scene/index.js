@@ -9,7 +9,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MODELS, DRACO_DECODER } from '../config.js';
 import { hasGpu, prefersReducedMotion } from '../util.js';
-import { getPoints } from '../store.js';
+import { getPoint, getPoints } from '../store.js';
 import { stageState, stageSection, sceneInView, onStageChange, scrollToStage } from '../ui/scroll.js';
 import { sceneColors } from './theme.js';
 import { createClayMaterial } from './clay.js';
@@ -88,10 +88,12 @@ export async function startScene({ canvas, hotspotLayer, loader, lowPower, onPoi
     clay: new THREE.MeshLambertMaterial({ color: colors.clay }),
     ouro: new THREE.MeshLambertMaterial({ color: colors.gold }),
     prata: new THREE.MeshLambertMaterial({ color: colors.silver }),
+    pedra: new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true }),
   } : {
     clay: createClayMaterial(colors.clay, { lowQuality: lowPower }),
     ouro: new THREE.MeshStandardMaterial({ color: colors.gold, roughness: 0.18, metalness: 1, envMapIntensity: 2 }),
     prata: new THREE.MeshStandardMaterial({ color: colors.silver, roughness: 0.14, metalness: 1, envMapIntensity: 2 }),
+    pedra: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.12, metalness: 0.35, envMapIntensity: 1.3, vertexColors: true }),
   };
 
   // ---------- estado ----------
@@ -153,11 +155,16 @@ export async function startScene({ canvas, hotspotLayer, loader, lowPower, onPoi
     invalidate();
   }
   const hotspots = createHotspots(hotspotLayer, {
-    onFocus(point) { focusPoint = point; paintRegion(); },
+    onFocus(point) {
+      focusPoint = point;
+      jewelry.setFocus(point?.id ?? null);
+      paintRegion();
+    },
   });
   function rebuildJewelry() {
     hotspots.rebuild(jewelry.rebuild(getPoints()));
     hotspots.setRegion(region);
+    jewelry.setRegion(region);
     invalidate();
   }
   rebuildJewelry();
@@ -224,6 +231,8 @@ export async function startScene({ canvas, hotspotLayer, loader, lowPower, onPoi
   function setRegion(section) {
     region = section?.dataset.region || '';
     hotspots.setRegion(region);
+    hotspots.hover(null);
+    jewelry.setRegion(region);
   }
   setRegion(stageSection(stageState().index));
   onStageChange((index, section) => {
@@ -241,9 +250,7 @@ export async function startScene({ canvas, hotspotLayer, loader, lowPower, onPoi
   };
   function jewelAt(x, y) {
     aim(x, y);
-    let object = raycaster.intersectObjects(jewelry.group.children, true)[0]?.object;
-    while (object && !object.userData.pointId) object = object.parent;
-    return object ? object.userData.pointId : null;
+    return raycaster.intersectObjects(jewelry.targets())[0]?.object.userData.pointId ?? null;
   }
   const overInterface = (event) => event.target.closest('a,button,input,select,textarea,.solid,.detail');
 
@@ -251,7 +258,15 @@ export async function startScene({ canvas, hotspotLayer, loader, lowPower, onPoi
     if (overInterface(event) || !sceneInView()) return;
     press = { x: event.clientX, y: event.clientY, rotation: rotationGoal, moved: false };
   });
-  let hoverAt = 0;
+  let hoverAt = null; // última posição do mouse, conferida uma vez por quadro
+  function hoverJewel() {
+    const { x, y } = hoverAt;
+    hoverAt = null;
+    const id = jewelAt(x, y);
+    document.body.style.cursor = id ? 'pointer' : '';
+    // o destaque só vale para a região da parada atual, a mesma dos marcadores
+    hotspots.hover(id && getPoint(id)?.region === region ? id : null);
+  }
   addEventListener('pointermove', (event) => {
     if (press) {
       const dx = event.clientX - press.x;
@@ -262,12 +277,15 @@ export async function startScene({ canvas, hotspotLayer, loader, lowPower, onPoi
       }
       return;
     }
-    // cursor de mão sobre as joias (só com mouse, no máximo a cada 100 ms)
-    if (event.pointerType !== 'mouse' || !loaded || !sceneInView() || overInterface(event)) return;
-    const now = performance.now();
-    if (now - hoverAt < 100) return;
-    hoverAt = now;
-    document.body.style.cursor = jewelAt(event.clientX, event.clientY) ? 'pointer' : '';
+    // mouse em cima de uma joia: cursor de mão e destaque do ponto dela
+    if (event.pointerType !== 'mouse' || !loaded) return;
+    if (!sceneInView() || overInterface(event)) {
+      document.body.style.cursor = '';
+      hotspots.hover(null);
+      return;
+    }
+    if (!hoverAt) requestAnimationFrame(hoverJewel);
+    hoverAt = { x: event.clientX, y: event.clientY };
   }, { passive: true });
   addEventListener('pointerup', (event) => {
     if (!press) return;

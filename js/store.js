@@ -6,7 +6,7 @@
 //   uma lista de [x, y, z] com o contorno sobre a pele, ou uma lista de contornos (um por
 //   lado, ex.: angel fangs e mamilos). Pintada direto na pele (js/scene/regions.js).
 // As posições estão em coordenadas do modelo 3D (a escultura tem 1 unidade de altura).
-import { REGIONS, JEWELS, METALS } from './config.js';
+import { REGIONS, JEWELS, METALS, ORNAMENTS } from './config.js';
 import { clamp, igCode } from './util.js';
 import { isFiniteNumber, isValidPosition, isValidImagePath, MAX_POSITIONS } from './validation.js';
 
@@ -33,6 +33,12 @@ function readArea(value) {
   return readOutline(value) || false;
 }
 
+/** Enfeite: um para todas as pontas ou uma lista, um por posição. Desconhecido vira bolinha. */
+function readOrnament(value) {
+  const one = (name) => (Object.hasOwn(ORNAMENTS, String(name)) ? name : 'bola');
+  return Array.isArray(value) && value.length ? value.map(one) : one(value);
+}
+
 export function fromJson(list) {
   if (!Array.isArray(list)) return [];
   const out = [];
@@ -54,6 +60,8 @@ export function fromJson(list) {
       jewel: JEWELS[raw.joia] ? raw.joia : 'ponto',
       metal: METALS[raw.metal] ? raw.metal : 'ouro',
       size: clamp(Number(raw.tamanho) || 1, 0.5, 2),
+      ornament: readOrnament(raw.enfeite),
+      tilt: clamp(Number(raw.inclinacao ?? 0.35) || 0, -1.4, 1.4),
       post: igCode(raw.post),
       image: isValidImagePath(raw.imagem) ? raw.imagem : '',
       area: readArea(raw.area),
@@ -73,6 +81,8 @@ export function toJson(list) {
     joia: p.jewel,
     metal: p.metal,
     tamanho: p.size,
+    ...(p.ornament !== 'bola' ? { enfeite: p.ornament } : {}),
+    ...(p.tilt !== 0.35 ? { inclinacao: p.tilt } : {}),
     post: p.post,
     ...(p.image ? { imagem: p.image } : {}),
     ...(p.area ? { area: p.area } : {}),

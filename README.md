@@ -52,7 +52,7 @@ A escultura só é redesenhada quando algo muda (câmera, giro, joias). Parada, 
 - **Páginas de serviço:** uma pasta para cada uma (`piercing-orelha/`, `joias/`…). Para criar outra, copie uma pasta, ponha o nome em `PAGE_DIRS` (`scripts/montar.mjs`), o endereço em `sitemap.xml` e o link no rodapé das páginas.
 - **Cores e fontes:** `css/tokens.css`.
 - **Trabalhos e comentários:** `data/trabalhos.json` e `data/depoimentos.json`.
-- **Pontos de piercing:** direto em `data/pontos.json`, um ponto por linha. `posicoes` são os furos (x, y, z e a normal nx, ny, nz da pele) no espaço da escultura, que tem 1 unidade de altura. `area` é o contorno da região possível do furo, pintado na pele quando o ponto é destacado: uma lista de cantos `[x, y, z]` (ou uma lista de contornos, um por lado, como em angel fangs e mamilos), desenhada olhando a escultura pela vista da orelha, do rosto ou do corpo (`js/scene/regions.js`). Rode `npm test` depois de mexer.
+- **Pontos de piercing:** direto em `data/pontos.json`, um ponto por linha. `posicoes` são os furos (x, y, z e a normal nx, ny, nz da pele) no espaço da escultura, que tem 1 unidade de altura. `joia` é o tipo (`ponto`, `argola`, `aro` = argola que abraça a borda da orelha, com o furo e a borda; `barra`, `curva` e `flecha` = as duas pontas; `fangs`, `micro`, `umbigo`) e `enfeite` é o que vai na ponta (`bola`, `pedra`, `flor`, `trio`, ou `cravejada` nas argolas; pode ser uma lista, um por posição). `inclinacao` gira a `aro` em volta do furo, em radianos. `area` é o contorno da região possível do furo, pintado na pele quando o ponto é destacado: uma lista de cantos `[x, y, z]` (ou uma lista de contornos, um por lado, como em angel fangs e mamilos), desenhada olhando a escultura pela vista da orelha, do rosto ou do corpo (`js/scene/regions.js`). Rode `npm test` depois de mexer.
 
 ## Rodar localmente
 
@@ -65,7 +65,7 @@ Depois abra `http://localhost:8000`. Abrir o `index.html` direto do disco não f
 ## Testes e medição
 - `npm test` roda as regras de posições (`tests/`) e confere o `data/pontos.json`. Precisa só do Node 20 ou mais novo, sem instalar nada.
 - Compare `?perf` e `?perf&instagram=off` com cache vazio. O console mostra os tempos e a transferência visível ao navegador aos 8 s. Se a escultura ficar pronta depois, o console também registra o tempo final. Alguns recursos externos omitem dados de transferência.
-- Regras dos pontos conferidas pelo `npm test`: barra e angel fangs precisam de posições em pares, umbigo aceita até 2 e as demais joias de 1 a 6. Ponto sem posição continua permitido (aparece só nas listas).
+- Regras dos pontos conferidas pelo `npm test`: barra, curva, aro e angel fangs precisam de posições em pares, flecha usa só um par, umbigo aceita até 2 e as demais joias de 1 a 6. Ponto sem posição continua permitido (aparece só nas listas).
 
 ## Publicação (GitHub Actions)
 `.github/workflows/pages.yml` roda `npm test` em cada push e pull request. No `main`, se os testes passam, publica no GitHub Pages só os arquivos do site (sem `tests/` nem `package.json`) e publica o CSS e o JavaScript em uma pasta identificada pelo commit. Isso versiona também os módulos importados. Configuração única: em Settings > Pages, Source = "GitHub Actions".

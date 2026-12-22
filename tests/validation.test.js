@@ -7,7 +7,7 @@ const pos = (x = 0) => [x, 0.8, 0, 0, 0, 1];
 const point = (jewel, n, extra = {}) => ({ id: jewel, name: jewel, jewel, positions: Array.from({ length: n }, (_, i) => pos(i / 100)), ...extra });
 
 test('ponto sem posição é permitido (aparece só na lista)', () => {
-  for (const jewel of ['ponto', 'argola', 'barra', 'fangs', 'micro', 'umbigo']) {
+  for (const jewel of ['ponto', 'argola', 'aro', 'barra', 'curva', 'flecha', 'fangs', 'micro', 'umbigo']) {
     assert.deepEqual(validatePoint(point(jewel, 0)), []);
     assert.deepEqual(usablePositions(point(jewel, 0)), []);
   }
@@ -28,6 +28,23 @@ test('angel fangs com uma posição ou com número ímpar é inválido', () => {
 test('barra com 2 e 4 posições é válida (uma ou duas barras)', () => {
   assert.deepEqual(validatePoint(point('barra', 2)), []);
   assert.equal(usablePositions(point('barra', 4)).length, 4);
+});
+
+test('aro, curva e flecha usam posições em pares; flecha é uma só', () => {
+  for (const jewel of ['aro', 'curva', 'flecha']) {
+    assert.deepEqual(validatePoint(point(jewel, 2)), []);
+    assert.equal(validatePoint(point(jewel, 1)).length, 1);
+  }
+  assert.deepEqual(validatePoint(point('aro', 6)), []);
+  assert.equal(validatePoint(point('flecha', 4)).length, 1);
+});
+
+test('enfeite desconhecido vira bolinha; lista vale uma por posição', async () => {
+  const { fromJson } = await import('../js/store.js');
+  const read = (enfeite) => fromJson([{ id: 'a', enfeite }])[0].ornament;
+  assert.equal(read(undefined), 'bola');
+  assert.equal(read('xyz'), 'bola');
+  assert.deepEqual(read(['flor', 'nada']), ['flor', 'bola']);
 });
 
 test('joias de uma posição aceitam 1 a 6; umbigo aceita no máximo 2', () => {
