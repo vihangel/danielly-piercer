@@ -4,6 +4,8 @@
 .site-head{position:fixed;top:0;left:0;right:0;z-index:var(--z-header);display:flex;align-items:center;justify-content:space-between;gap:20px;
   padding:calc(env(safe-area-inset-top,0px) + 14px) var(--gutter-r) 14px var(--gutter-l);transition:background-color .4s,box-shadow .4s}
 .site-head.is-solid{background:var(--color-surface);box-shadow:0 1px 0 var(--color-line)}
+/* sobre a escultura o menu ganha fundo próprio para continuar legível */
+.site-head.is-past:not(.is-solid) .site-nav{background:var(--color-glass);border-radius:var(--radius-pill);box-shadow:0 6px 24px rgba(19,42,29,.1)}
 .brand{display:block;width:108px;color:var(--color-text);opacity:0;transition:opacity .4s}
 .site-head.is-solid .brand,.site-head.is-past .brand{opacity:1}
 .site-nav{display:flex;gap:2px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
@@ -31,7 +33,7 @@ main a,main button,main ul,main input,main label,.solid{pointer-events:auto}
 .hero{height:118vh;position:relative}
 .snap-point{position:absolute;left:0;top:0;width:1px;height:1px}
 .hero-meta{position:absolute;top:calc(100vh - 150px);left:var(--gutter-l);right:var(--gutter-r);display:flex;justify-content:space-between;align-items:end;gap:20px;font-size:var(--text-ui);line-height:1.45}
-.hero-meta p{margin:0;max-width:24ch}
+.hero-meta p{margin:0;white-space:nowrap}
 .hero-meta strong{font-weight:600}
 /* seta do início: deixa claro que a página continua para baixo */
 .scroll-cue{all:unset;box-sizing:border-box;cursor:pointer;pointer-events:auto;position:absolute;left:50%;top:calc(100vh - 92px);top:calc(100svh - 92px);transform:translateX(-50%);
@@ -65,7 +67,7 @@ main a,main button,main ul,main input,main label,.solid{pointer-events:auto}
 /* ---------- trabalhos ---------- */
 .works{background:var(--color-surface);padding-block:clamp(72px,10vw,140px)}
 .works-grid{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:start}
-.works h2{font-size:clamp(48px,6vw,84px)}
+.works h2{font-size:clamp(48px,5.4vw,76px)}
 .works-side{position:sticky;top:110px}
 .works-side>p{color:var(--color-text-muted);margin:16px 0 28px}
 .filters{list-style:none;margin:0;padding:0;border-top:1px solid var(--color-line)}
@@ -88,7 +90,7 @@ main a,main button,main ul,main input,main label,.solid{pointer-events:auto}
   overflow:hidden;
 }
 .work-card__link{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:70px;margin-top:auto;padding:12px 14px;font-size:14px;font-weight:600;text-decoration:none;background:var(--color-raised)}
-.work-card__link small{color:var(--color-text-muted);font-weight:500}
+.work-card__link small{color:var(--color-text-muted);font-weight:500;white-space:nowrap}
 .work-card__link:hover{background:var(--color-hover)}
 .works-more{margin-top:18px}
 .works-more:empty{display:none}
@@ -154,10 +156,10 @@ main a,main button,main ul,main input,main label,.solid{pointer-events:auto}
 .foot-links a{display:inline-flex;align-items:center;min-height:var(--tap);font-size:var(--text-ui);font-weight:600;color:var(--color-text);text-underline-offset:4px}
 .foot-row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;font-size:var(--text-sm);color:var(--color-text-muted);padding-block:18px 28px;border-top:1px solid var(--color-line-strong)}
 .foot-row address{font-style:normal}
-.foot-row a{color:var(--color-text)}
+.foot-row a{color:var(--color-text);white-space:nowrap}
 .noscript{position:relative;z-index:6;background:var(--color-surface);padding:16px 24px;margin:0}
 
-.wa{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:var(--z-wa);width:58px;height:58px;border-radius:50%;background:var(--leaf);display:grid;place-items:center;box-shadow:var(--shadow-soft);transition:transform .2s}
+.wa{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:var(--z-wa);width:58px;height:58px;border-radius:50%;background:var(--leaf);display:grid;place-items:center;box-shadow:var(--shadow-soft);transition:transform .2s,opacity .25s,visibility .25s}
 .wa:hover{transform:scale(1.06)}
 .wa svg{width:28px;height:28px;fill:var(--color-on-dark)}
 
@@ -173,7 +175,7 @@ main a,main button,main ul,main input,main label,.solid{pointer-events:auto}
   .site-nav a:not(.site-nav__cta){display:none}
   .works-grid,.dani-grid,.book-grid{grid-template-columns:minmax(0,1fr)}
   .works-side{position:static}
-  .filters{display:flex;flex-wrap:wrap;gap:8px;border:0}
+  .filters{display:flex;flex-wrap:wrap;gap:8px 6px;border:0}
   .filters li{flex:none}
   .subfilters{flex-wrap:nowrap;overflow-x:auto;margin-inline:-24px;padding:0 24px 4px;scrollbar-width:none;overscroll-behavior-x:contain}
   .subfilters::-webkit-scrollbar{display:none}
@@ -182,9 +184,9 @@ main a,main button,main ul,main input,main label,.solid{pointer-events:auto}
   .filters li.is-open{display:contents}
   .filters .subfilters{order:9;flex:0 0 calc(100% + 48px);margin:6px -24px 0}
   .works-more .btn{width:100%}
-  .filters>li>button{width:auto;min-height:var(--tap);padding:0 16px;border:1px solid var(--color-line-strong);border-radius:var(--radius-pill);font-size:18px}
+  .filters>li>button{width:auto;min-height:var(--tap);padding:0 12px;border:1px solid var(--color-line-strong);border-radius:var(--radius-pill);font-size:18px}
   .filters>li>button small{display:none}
-  .filters>li>button[aria-pressed="true"]{padding-left:16px;background:var(--color-text);color:var(--color-on-dark)}
+  .filters>li>button[aria-pressed="true"]{padding-left:12px;background:var(--color-text);color:var(--color-on-dark)}
 }
 
 /* ---------- celulares (até 640px) ---------- */
@@ -195,9 +197,11 @@ main a,main button,main ul,main input,main label,.solid{pointer-events:auto}
   /* no celular a seta fica à esquerda, abaixo do texto e longe do botão do WhatsApp */
   .scroll-cue{left:var(--gutter-l);transform:none;padding-left:16px;top:calc(100vh - 100px);top:calc(100svh - 100px)}
   .is-scrolled .scroll-cue{transform:translateY(12px)}
+  /* no mapa o botão cobria nomes da lista; ali o Agendar do topo já abre o WhatsApp */
+  .site-head.is-past:not(.is-solid)~.wa{opacity:0;visibility:hidden}
   .offer-grid{grid-template-columns:minmax(0,1fr)}
   .card{min-height:280px}
-  .card__deco{width:120px;height:120px;right:-24px;top:-24px;opacity:.55}
+  .card__deco{width:96px;height:96px;right:-20px;top:-20px;opacity:.55}
   .work-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin-inline:-24px;padding:4px 24px 8px;scrollbar-width:none;overscroll-behavior-x:contain}
   .work-grid::-webkit-scrollbar{display:none}
   .work-card{flex:0 0 82%;scroll-snap-align:center}
