@@ -2,6 +2,7 @@
 // A escultura não tem joias no arquivo; cada ponto vira um grupo de malhas aqui.
 import * as THREE from 'three';
 import { JEWEL_RULES, usablePositions } from '../validation.js';
+import { outlinesOf } from './regions.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const UP = V(0, 1, 0);
@@ -258,7 +259,7 @@ function buildJewel(point) {
   // um marcador por conjunto, na joia do meio; um por furo só quando ficam longe um do outro
   const apart = sets.some((a) => sets.some((b) => a.position.distanceTo(b.position) > FAR_APART));
   const middle = sets[Math.floor(sets.length / 2)] || null;
-  return { group, hits, reach: spots.map((s) => s.p), anchor: apart ? sets[0] : middle, marks: apart ? sets.slice(1) : [] };
+  return { group, hits, reach: [...spots.map((s) => s.p), ...outlinesOf(point).flat().map((p) => V(...p))], anchor: apart ? sets[0] : middle, marks: apart ? sets.slice(1) : [] };
 }
 
 /** Versões do material para o destaque: a joia escolhida brilha, as outras ficam apagadas. */
@@ -288,7 +289,7 @@ export function createJewelry(model, materials) {
   }
 
   return {
-    /** Refaz as joias e devolve [{ point, anchor, marks, reach }] (reach = até onde o conjunto vai). */
+    /** Refaz as joias e devolve [{ point, anchor, marks, reach }] (reach = até onde vão as joias e a região). */
     rebuild(points) {
       group.traverse((o) => o.geometry?.dispose());
       group.clear();

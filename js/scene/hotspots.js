@@ -11,7 +11,7 @@ import * as THREE from 'three';
 const world = new THREE.Vector3();
 const normal = new THREE.Vector3();
 const toCamera = new THREE.Vector3();
-const LABEL_GAP = 24; // px entre a joia e o nome
+const LABEL_GAP = 16; // px entre a joia (ou a região) e o nome
 
 function makeButton(layer, point, extra) {
   const button = document.createElement('button');
@@ -113,7 +113,7 @@ export function createHotspots(layer, { onFocus = () => {} } = {}) {
     },
   };
 
-  /** O nome fica à direita da última joia do conjunto, para não cobrir nenhuma. */
+  /** O nome fica à direita das joias e da região pintada, para não cobrir nenhuma. */
   function placeLabel(item, x, camera, width) {
     item.labelWidth ||= item.button.firstElementChild.offsetWidth;
     let far = x;
