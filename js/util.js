@@ -63,5 +63,8 @@ export function centerOf(element) {
   return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 }
 
+/** Diferença entre o ano atual e `since` (2020 → 6 em 2026, 7 em 2027). */
+export const yearsSince = (since, now = new Date()) => now.getFullYear() - Number(since);
+
 /** Texto → âncora de URL sem acento ("Forward hélix" → "forward-helix"). */
 export const workSlug = (text) => String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { bundleCss, deferFonts, listPages, prerender, versionAssets } from '../scripts/montar.mjs';
+import { bundleCss, deferFonts, fillYears, listPages, prerender, versionAssets } from '../scripts/montar.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
@@ -119,4 +119,12 @@ test('o close de cada ponto leva a uma seção que existe na página de trabalho
   }
   const conch = fromJson(JSON.parse(read('data/pontos.json'))).find((p) => p.id === 'conch');
   assert.equal(worksLink(conch, works).href, 'trabalhos/orelha/#conch');
+});
+
+test('anos de profissão da Dani são contados desde 2020 e mudam sozinhos na virada do ano', () => {
+  const html = read('index.html');
+  assert.match(html, /data-anos-desde="2020">\d+</);
+  for (const [year, expected] of [[2026, 6], [2027, 7], [2030, 10]]) {
+    assert.ok(fillYears(html, new Date(year, 0, 1)).includes(`data-anos-desde="2020">${expected}<`), `${year}`);
+  }
 });

@@ -5,7 +5,7 @@
 // 4. Posts do Instagram: o que está perto da tela carrega primeiro; depois da
 //    escultura, os outros vão carregando em segundo plano, um por vez.
 import { DATA } from './config.js';
-import { byId, centerOf, fetchJson, isLowPower, whatsappUrl, whenIdle } from './util.js';
+import { byId, centerOf, fetchJson, isLowPower, whatsappUrl, whenIdle, yearsSince } from './util.js';
 import { fromJson, initPoints } from './store.js';
 import { initScroll } from './ui/scroll.js';
 import { initEmbeds, startBackgroundEmbeds } from './ui/embeds.js';
@@ -16,6 +16,9 @@ import { createDetail } from './ui/detail.js';
 
 // links de WhatsApp com a mensagem pronta (o HTML já funciona sem ela)
 document.querySelectorAll('[data-wa]').forEach((link) => { link.href = whatsappUrl(link.dataset.wa); });
+
+// anos de profissão da Dani: a conta é feita a partir do ano de início escrito no HTML
+document.querySelectorAll('[data-anos-desde]').forEach((el) => { el.textContent = yearsSince(el.dataset.anosDesde); });
 
 initScroll();
 const query = new URLSearchParams(location.search);

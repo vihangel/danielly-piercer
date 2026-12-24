@@ -6,6 +6,7 @@
 //   Assim buscadores e robôs que não rodam JavaScript também leem esse conteúdo.
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { yearsSince } from '../js/util.js';
 
 /** Pastas com páginas HTML. Pasta nova entra aqui; `npm test` acusa a que faltar. */
 export const PAGE_DIRS = ['duvidas', 'piercing-orelha', 'piercing-nariz', 'piercing-septo', 'piercing-corpo', 'trabalhos', 'joias', 'cursos'];
@@ -37,6 +38,10 @@ export const deferFonts = (html) =>
   html.replace(/<link rel="stylesheet" (href="https:\/\/fonts\.googleapis\.com\/[^"]+")>/, (link, href) =>
     `<link rel="stylesheet" ${href} media="print" onload="this.media='all'"><noscript>${link}</noscript>`);
 
+/** Escreve os anos de profissão no HTML publicado; na página aberta, js/main.js refaz a conta. */
+export const fillYears = (html, now) =>
+  html.replace(/(data-anos-desde="(\d{4})">)\d+/g, (match, start, since) => start + yearsSince(since, now));
+
 /** Preenche as listas que o JavaScript refaz quando a página abre. */
 export function prerender(html, points, works) {
   for (const region of ['orelha', 'rosto', 'corpo']) {
@@ -58,7 +63,7 @@ function build(revision) {
   const pages = listPages();
   for (const page of pages) {
     let html = readFileSync(page, 'utf8');
-    if (page === 'index.html') html = prerender(html, json('data/pontos.json'), json('data/trabalhos.json'));
+    if (page === 'index.html') html = prerender(fillYears(html), json('data/pontos.json'), json('data/trabalhos.json'));
     const bundle = bundleCss(html, (file) => readFileSync(`css/${file}`, 'utf8'));
     if (bundle.css) writeFileSync(`_site/${revision}/css/${bundle.name}`, bundle.css);
     writeFileSync(`_site/${page}`, versionAssets(deferFonts(bundle.html), revision));
